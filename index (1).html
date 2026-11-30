@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的工作台</title>
+<style>
+  :root {
+    --sidebar-bg: #1e293b;
+    --sidebar-hover: #334155;
+    --sidebar-active: rgba(59, 130, 246, 0.18);
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.12);
+    --bg: #f1f5f9;
+    --card-bg: #ffffff;
+    --text-main: #0f172a;
+    --text-sub: #64748b;
+    --border: #e2e8f0;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --ok: #10b981;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text-main);
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ========== 左侧导航栏 ========== */
+  .sidebar {
+    width: 220px;
+    min-width: 220px;
+    background: var(--sidebar-bg);
+    color: #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 12px;
+    user-select: none;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 6px 10px 22px; }
+  .brand-logo {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .brand-name { font-size: 16px; font-weight: 600; color: #f1f5f9; letter-spacing: 1px; }
+  .nav-label { font-size: 11px; color: #64748b; padding: 12px 10px 6px; letter-spacing: 2px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 8px;
+    font-size: 14px; cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--sidebar-hover); color: #f1f5f9; }
+  .nav-item.active { background: var(--sidebar-active); color: #fff; }
+  .nav-item.active .nav-icon { color: var(--accent); }
+  .nav-icon { width: 18px; height: 18px; flex-shrink: 0; display: flex; }
+  .nav-tip {
+    margin-top: auto; padding: 10px 12px;
+    font-size: 11px; line-height: 1.6; color: #475569;
+    border-top: 1px solid rgba(148, 163, 184, 0.15);
+  }
+
+  /* ========== 右侧内容区 ========== */
+  .main { flex: 1; overflow-y: auto; padding: 24px 28px; }
+  /* 日历页：内容在剩余空间垂直居中 */
+  .main.center-page { display: flex; flex-direction: column; }
+  .main.center-page .cal-center { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+  .page-header h1 { font-size: 22px; font-weight: 700; }
+  .page-header .sub { font-size: 13px; color: var(--text-sub); margin-top: 5px; }
+  .header-actions { display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text-main);
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #2563eb; color: #fff; }
+  .btn.danger { color: var(--danger); }
+  .btn.danger:hover { border-color: var(--danger); background: rgba(239,68,68,0.06); }
+  .cal-month-title { font-size: 17px; font-weight: 700; min-width: 130px; }
+  .cal-nav-btn {
+    width: 32px; height: 32px; border-radius: 8px;
+    border: 1px solid var(--border); background: #fff;
+    cursor: pointer; font-size: 17px; color: var(--text-sub);
+  }
+  .cal-nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ========== 大日历 ========== */
+  .cal-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cal-week div {
+    padding: 10px 8px; font-size: 12px; font-weight: 600; color: var(--text-sub);
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+  }
+  .cal-grid { min-height: 560px; }
+  .cal-day {
+    min-height: 0;
+    padding: 6px 7px;
+    border-right: 1px solid #f1f5f9;
+    border-bottom: 1px solid #f1f5f9;
+    cursor: pointer;
+    transition: background 0.12s;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .cal-day:nth-child(7n) { border-right: none; }
+  .cal-day:hover { background: #f8fafc; }
+  .cal-day.other { background: #fafbfc; }
+  /* 过期日期：灰色、紧凑 */
+  .cal-day.past { background: #fcfcfd; }
+  .cal-day.past .day-num { color: #cbd5e1; font-weight: 500; }
+  .cal-day.past .chip { opacity: 0.55; filter: saturate(0.55); }
+  .cal-day.past .chip.done { opacity: 0.3; }
+  .cal-day-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .day-num {
+    font-size: 14px; font-weight: 600; color: var(--text-main);
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cal-day.today .day-num { background: var(--accent); color: #fff; }
+  .day-bell { font-size: 11px; }
+  .chips { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .chip {
+    font-size: 11px; line-height: 1.6;
+    padding: 1px 7px;
+    border-radius: 5px;
+    color: #fff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    cursor: pointer;
+    transition: filter 0.12s, transform 0.12s;
+  }
+  .chip:hover { filter: brightness(1.08); transform: scale(1.02); }
+  .chip { cursor: grab; }
+  .chip.dragging { opacity: 0.45; cursor: grabbing; }
+  .cal-day.drag-over { background: #eff6ff !important; box-shadow: inset 0 0 0 2px var(--accent); }
+  @keyframes dropPulse { 0% { background: #dbeafe; } 100% { background: transparent; } }
+  .cal-day.drop-ok { animation: dropPulse 0.9s ease-out; }
+  .chip .chip-time { opacity: 0.85; margin-right: 3px; font-size: 10px; }
+  .chip .chip-bell { margin-right: 3px; font-size: 10px; }
+  .chip.done { text-decoration: line-through; opacity: 0.4; }
+  .chip-x {
+    display: none; flex-shrink: 0;
+    width: 14px; height: 14px; margin-left: auto;
+    border-radius: 50%; background: rgba(255,255,255,0.92);
+    color: var(--text-sub); font-size: 10px; font-weight: 700;
+    line-height: 14px; text-align: center; text-decoration: none;
+  }
+  .chip:hover .chip-x { display: inline-block; }
+  .chip-x:hover { background: #fff; color: var(--ok); }
+  .more-chip { font-size: 11px; color: #94a3b8; padding: 1px 4px; }
+  .more-chip:hover { color: var(--accent); }
+
+  .cal-legend { margin-top: 12px; font-size: 12px; color: #94a3b8; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .cal-legend .demo-chip { display: inline-block; padding: 1px 8px; border-radius: 5px; color: #fff; font-size: 11px; }
+
+  /* ========== 账号管理 ========== */
+  .acc-toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .acc-search {
+    flex: 1; min-width: 200px; padding: 10px 14px;
+    border: 1px solid var(--border); border-radius: 10px; font-size: 14px;
+    background: var(--card-bg); color: var(--text-main); outline: none;
+  }
+  .acc-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
+  .acc-list { display: flex; flex-direction: column; gap: 10px; }
+  .acc-card {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow);
+    flex-wrap: wrap;
+  }
+  .acc-platform { display: flex; align-items: center; gap: 10px; min-width: 160px; }
+  .acc-logo {
+    width: 36px; height: 36px; border-radius: 9px; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; flex-shrink: 0;
+  }
+  .acc-platform .p-name { font-weight: 700; font-size: 14px; }
+  .acc-platform .p-note { font-size: 11px; color: var(--text-sub); margin-top: 2px; max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acc-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .acc-field .f-label { font-size: 11px; color: var(--text-sub); }
+  .acc-field .f-value { font-size: 13px; font-weight: 600; font-family: ui-monospace, monospace; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acc-field .f-value.masked { letter-spacing: 2px; }
+  .acc-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+  .acc-btn {
+    border: 1px solid var(--border); background: var(--card-bg); color: var(--text-sub);
+    font-size: 12px; padding: 5px 10px; border-radius: 7px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .acc-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .acc-btn.danger:hover { color: var(--danger); border-color: var(--danger); }
+  .acc-empty { text-align: center; padding: 50px 0; color: var(--text-sub); font-size: 14px; }
+  .acc-mask {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 90;
+    display: none; align-items: center; justify-content: center;
+  }
+  .acc-mask.show { display: flex; }
+  .acc-modal {
+    background: var(--card-bg); border-radius: 16px; padding: 24px;
+    width: min(420px, 92vw); box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+  }
+  .acc-modal h3 { margin: 0 0 16px; font-size: 16px; }
+  .acc-modal .form-row { margin-bottom: 12px; }
+  .acc-modal label { display: block; font-size: 12px; color: var(--text-sub); margin-bottom: 5px; }
+  .acc-modal input, .acc-modal textarea {
+    width: 100%; box-sizing: border-box; padding: 9px 12px;
+    border: 1px solid var(--border); border-radius: 8px; font-size: 14px;
+    background: var(--card-bg); color: var(--text-main); outline: none;
+  }
+  .acc-modal input:focus { border-color: var(--accent); }
+  .acc-modal .form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+
+  /* ========== ozon商品推广分析页 ========== */
+  .ads-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+    margin-top: 14px;
+  }
+  .ads-card h2 { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .fx-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+  .fx-row input {
+    width: 110px; padding: 7px 10px;
+    border: 1px solid var(--border); border-radius: 8px;
+    font-size: 13px; outline: none;
+  }
+  .fx-row input:focus { border-color: var(--accent); }
+  .fx-note { font-size: 12px; color: #94a3b8; }
+  .ads-import textarea {
+    width: 100%; height: 90px;
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; font-size: 12px; font-family: monospace;
+    outline: none; resize: vertical;
+  }
+  .ads-import textarea:focus { border-color: var(--accent); }
+  .ads-actions { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 14px; }
+  .kpi-box {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .kpi-box .kl { font-size: 12px; color: var(--text-sub); }
+  .kpi-box .kv { font-size: 20px; font-weight: 700; margin-top: 4px; }
+  .kpi-box .ks { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+  .ads-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ads-table th { background: #f8fafc; color: var(--text-sub); text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-weight: 600; white-space: nowrap; }
+  .ads-table td { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+  .ads-table td.num { font-variant-numeric: tabular-nums; }
+  .ads-table .warn-row td { background: #fff7ed; }
+  .ads-table .yn { color: var(--ok); font-weight: 600; }
+  .ads-table .yr { color: var(--danger); font-weight: 600; }
+  .ads-day-select { padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; outline: none; }
+  .ads-empty { padding: 30px 0; text-align: center; color: #94a3b8; font-size: 14px; }
+  .ads-steps { font-size: 13px; color: var(--text-sub); line-height: 1.9; margin: 0; padding-left: 18px; }
+  .ads-steps code { background: #f1f5f9; padding: 1px 6px; border-radius: 5px; font-size: 12px; color: var(--text-main); }
+
+
+  /* ========== 常用网页页 ========== */
+  .cat-section { margin-top: 26px; }
+  .cat-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .cat-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .cat-title::before { content: ""; width: 4px; height: 16px; border-radius: 2px; background: var(--accent); }
+  .cat-count { font-size: 12px; color: #94a3b8; }
+  .cat-del {
+    font-size: 12px; color: #94a3b8; cursor: pointer;
+    border: none; background: none; padding: 2px 6px; border-radius: 6px;
+  }
+  .cat-del:hover { color: var(--danger); background: rgba(239,68,68,0.08); }
+  .icon-btn.cat-edit { width: 22px; height: 22px; font-size: 12px; }
+  .site-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .site-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+  }
+  .site-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(15, 23, 42, 0.10); border-color: var(--accent); }
+  .site-avatar {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0; color: #fff;
+  }
+  .site-info { flex: 1; min-width: 0; }
+  .site-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .site-desc { font-size: 12px; color: var(--text-sub); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .site-arrow { color: #cbd5e1; flex-shrink: 0; transition: color 0.15s, transform 0.15s; }
+  .site-card:hover .site-arrow { color: var(--accent); transform: translateX(3px); }
+  .icon-btn {
+    border: none; background: none; cursor: pointer;
+    width: 26px; height: 26px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    color: #cbd5e1; flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover { background: var(--accent-soft); color: var(--accent); }
+  .icon-btn.del:hover, .icon-btn.cat-edit:hover { background: rgba(239,68,68,0.08); color: var(--danger); }
+  .empty-cat { font-size: 13px; color: #94a3b8; padding: 14px 0 2px; }
+  .footer-note { margin-top: 40px; font-size: 12px; color: #94a3b8; display: flex; gap: 14px; align-items: center; }
+  .footer-note a { color: #94a3b8; cursor: pointer; text-decoration: underline; }
+  .footer-note a:hover { color: var(--accent); }
+
+  /* ========== 弹窗 ========== */
+  .modal-mask {
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100;
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 16px;
+    width: 400px; max-width: calc(100vw - 40px);
+    padding: 24px;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
+  }
+  .modal h3 { font-size: 17px; margin-bottom: 18px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--text-sub); margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%; padding: 9px 12px;
+    border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field input[type="checkbox"] { width: auto; accent-color: var(--accent); }
+  .field .inline-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-main); cursor: pointer; }
+  #fNewCat { display: none; margin-top: 8px; }
+  #fNewCat.show { display: block; }
+  .modal-actions { display: flex; justify-content: space-between; margin-top: 20px; gap: 10px; }
+  .modal-actions .right { display: flex; gap: 10px; }
+
+  /* ========== 提醒 Toast ========== */
+  #toastBox {
+    position: fixed; right: 24px; bottom: 24px;
+    display: flex; flex-direction: column; gap: 10px;
+    z-index: 200; max-width: 340px;
+  }
+  .toast {
+    background: #1e293b; color: #f1f5f9;
+    border-radius: 12px; padding: 14px 16px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.35);
+    font-size: 14px; cursor: pointer;
+    animation: slideIn 0.25s ease;
+    line-height: 1.5;
+  }
+  .toast b { color: #fbbf24; }
+  @keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* ========== 数据备份 ========== */
+  .backup-box {
+    margin-top: auto; padding: 12px;
+    border: 1px dashed var(--border); border-radius: 12px;
+  }
+  .backup-title { font-size: 11px; color: var(--text-sub); margin-bottom: 8px; }
+  .backup-btns { display: flex; gap: 6px; }
+  .backup-btn {
+    flex: 1; border: 1px solid var(--border); background: var(--card-bg);
+    color: var(--text-sub); font-size: 12px; padding: 6px 0;
+    border-radius: 8px; cursor: pointer;
+  }
+  .backup-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  @media (max-width: 720px) {
+    body { flex-direction: column; }
+    .sidebar { width: 100%; min-width: 0; flex-direction: row; align-items: center; padding: 10px 14px; }
+    .brand { padding: 0 10px 0 0; }
+    .brand-name, .nav-label, .nav-tip { display: none; }
+    .nav-item { margin: 0 4px 0 0; }
+    .main { padding: 14px; }
+    .page-header { flex-wrap: wrap; }
+    .cal-day { min-height: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 左侧导航栏 ===== -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-logo">🧰</div>
+    <div class="brand-name">我的工作台</div>
+  </div>
+  <div class="nav-label">功能导航</div>
+  <nav id="navMenu"></nav>
+  <div class="nav-tip">
+    后续可在此继续添加功能模块<br>（导航项在 index.html 顶部 NAV 中配置）
+  </div>
+  <div class="backup-box">
+    <div class="backup-title">💾 数据备份</div>
+    <div class="backup-btns">
+      <button class="backup-btn" id="btnBackupExport" title="把日历任务、常用网页、账号管理等全部数据导出为文件">导出数据</button>
+      <button class="backup-btn" id="btnBackupImport" title="从备份文件恢复全部数据">导入数据</button>
+    </div>
+    <input type="file" id="backupFile" accept=".json,application/json" style="display:none">
+  </div>
+</aside>
+
+<!-- ===== 右侧内容区 ===== -->
+<main class="main" id="mainArea"></main>
+
+<!-- ===== 提醒 Toast 容器 ===== -->
+<div id="toastBox"></div>
+
+<!-- ===== 任务弹窗 ===== -->
+<div class="modal-mask" id="taskMask">
+  <div class="modal">
+    <h3 id="taskModalTitle">添加任务</h3>
+    <div class="field">
+      <label>任务内容</label>
+      <input id="fTaskText" placeholder="要完成什么工作？">
+    </div>
+    <div class="field" style="display:flex; gap:10px">
+      <div style="flex:1">
+        <label>日期</label>
+        <input type="date" id="fTaskDate">
+      </div>
+      <div style="flex:1">
+        <label>时间（可选）</label>
+        <input type="time" id="fTaskTime">
+      </div>
+    </div>
+    <div class="field">
+      <label class="inline-check"><input type="checkbox" id="fTaskRemind"> ⏰ 到点定时提醒（需填写时间）</label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn danger" id="btnTaskDelete" style="display:none">删除</button>
+      <div class="right">
+        <button class="btn" id="btnTaskToggleDone" style="display:none">标记完成</button>
+        <button class="btn" id="btnTaskCancel">取消</button>
+        <button class="btn primary" id="btnTaskSave">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 网站编辑弹窗 ===== -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <h3 id="modalTitle">添加网站</h3>
+    <div class="field">
+      <label>网站名称</label>
+      <input id="fName" placeholder="例如：Ozon 卖家中心">
+    </div>
+    <div class="field">
+      <label>网址</label>
+      <input id="fUrl" placeholder="https://...">
+    </div>
+    <div class="field">
+      <label>所属分类</label>
+      <select id="fCat"></select>
+      <input id="fNewCat" placeholder="输入新分类名称">
+    </div>
+    <div class="field">
+      <label>图标（输入一个 Emoji，可选）</label>
+      <input id="fIcon" placeholder="🌐">
+    </div>
+    <div class="modal-actions">
+      <button class="btn danger" id="btnDeleteSite" style="display:none">删除该网站</button>
+      <div class="right">
+        <button class="btn" id="btnCancel">取消</button>
+        <button class="btn primary" id="btnSave">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ======================================================
+ * 工作台配置区
+ * - NAV: 左侧导航项（后续加新功能在这里扩展）
+ * - DEFAULT_SITES / DEFAULT_CATS: 默认网站与分类
+ * - 你的自定义修改保存在浏览器 localStorage，不会丢失
+ * ====================================================== */
+const DEFAULT_CATS = ["数据看板", "电商", "业务系统", "官网"];
+
+const DEFAULT_SITES = [
+  {
+    name: "我的数据看板",
+    url: "https://ac64244f200a52e72.app.workbuddy.host/?sharecode=LQFZ54O5HO",
+    icon: "📊", color: "linear-gradient(135deg, #3b82f6, #6366f1)",
+    cat: "数据看板"
+  },
+  {
+    name: "产品页面",
+    url: "http://localhost:3000/product.html",
+    icon: "🛍️", color: "linear-gradient(135deg, #10b981, #059669)",
+    cat: "业务系统"
+  },
+  {
+    name: "Ozon 卖家中心",
+    url: "https://seller.ozon.ru/app/dashboard/main?__rr=2",
+    icon: "🟦", color: "linear-gradient(135deg, #005bff, #3b82f6)",
+    cat: "电商"
+  },
+  {
+    name: "跨境84",
+    url: "https://www.kuajing84.com/index/login/register?number=MDAwMDAwMDAwMICqsWSCeMdz",
+    icon: "🌏", color: "linear-gradient(135deg, #14b8a6, #0d9488)",
+    cat: "电商"
+  },
+  {
+    name: "hkkcs 后台管理",
+    url: "https://www.hkkcs.com/admin.html",
+    icon: "⚙️", color: "linear-gradient(135deg, #f59e0b, #ea580c)",
+    cat: "业务系统"
+  },
+  {
+    name: "hkkcs 官网",
+    url: "https://www.hkkcs.com/",
+    icon: "🌐", color: "linear-gradient(135deg, #8b5cf6, #6366f1)",
+    cat: "官网"
+  }
+];
+
+const NAV = [
+  { id: "tasks", label: "日历任务", icon: "calendar", page: "renderTasksPage" },
+  { id: "sites", label: "常用网页", icon: "bookmark", page: "renderSitesPage" },
+  { id: "ads", label: "ozon商品推广分析", icon: "chart", page: "renderAdsPage" },
+  { id: "accounts", label: "账号管理", icon: "key", page: "renderAccountsPage" }
+];
+
+const ICONS = {
+  calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 4 3 5-8"/></svg>',
+  bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+  key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3"/></svg>',
+  arrow: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>',
+  pencil: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+  trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>'
+};
+
+const PALETTE = [
+  "linear-gradient(135deg, #3b82f6, #6366f1)",
+  "linear-gradient(135deg, #10b981, #059669)",
+  "linear-gradient(135deg, #005bff, #3b82f6)",
+  "linear-gradient(135deg, #14b8a6, #0d9488)",
+  "linear-gradient(135deg, #f59e0b, #ea580c)",
+  "linear-gradient(135deg, #8b5cf6, #6366f1)",
+  "linear-gradient(135deg, #ec4899, #db2777)",
+  "linear-gradient(135deg, #64748b, #475569)"
+];
+
+/* 任务条颜色（纯色，方便月历上区分） */
+const CHIP_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#ef4444", "#64748b"];
+
+/* ===== 通用工具 ===== */
+function esc(str) {
+  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function pad(n) { return String(n).padStart(2, "0"); }
+function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function hostOf(url) { try { return new URL(url).hostname; } catch { return url; } }
+function normUrl(u) { u = u.trim(); if (u && !/^https?:\/\//i.test(u)) u = "https://" + u; return u; }
+
+/* ===== 左侧导航渲染 ===== */
+function renderNav(activeId) {
+  document.getElementById("navMenu").innerHTML = NAV.map(item => `
+    <div class="nav-item ${item.id === activeId ? "active" : ""}" data-page="${item.id}">
+      <span class="nav-icon">${ICONS[item.icon] || ICONS.bookmark}</span>
+      <span>${item.label}</span>
+    </div>
+  `).join("");
+}
+
+/* ======================================================
+ * 模块一：日历任务（大月历视图）
+ * ====================================================== */
+const LS_TASKS = "wb_tasks_v1", LS_FIRED = "wb_fired_v1";
+let tasks = JSON.parse(localStorage.getItem(LS_TASKS) || "[]");
+let fired = new Set(JSON.parse(localStorage.getItem(LS_FIRED) || "[]"));
+let calY, calM;
+
+function saveTasks() {
+  localStorage.setItem(LS_TASKS, JSON.stringify(tasks));
+  localStorage.setItem(LS_FIRED, JSON.stringify([...fired]));
+}
+
+function tasksOfDay(dstr) {
+  return tasks.filter(t => t.date === dstr)
+    .sort((a, b) => (a.time || "99:99") < (b.time || "99:99") ? -1 : 1);
+}
+
+function chipColor(t) {
+  return CHIP_COLORS[(t.ci || 0) % CHIP_COLORS.length];
+}
+
+function renderTasksPage() {
+  const now = new Date();
+  if (calY === undefined) { calY = now.getFullYear(); calM = now.getMonth(); }
+  const main = document.getElementById("mainArea");
+  main.classList.add("center-page");
+  main.innerHTML = `
+    <div class="page-header">
+      <div>
+        <h1>日历任务</h1>
+        <div class="sub">点击任务条可编辑/设置提醒 · 悬停任务条点 ✓ 直接划掉（完成） · 按住任务条拖到其他日期即可移动 · 点击格子空白处快捷添加</div>
+      </div>
+      <div class="header-actions">
+        <button class="cal-nav-btn" id="btnPrev">‹</button>
+        <span class="cal-month-title" id="calMonthTitle"></span>
+        <button class="cal-nav-btn" id="btnNext">›</button>
+        <button class="btn" id="btnToday">今天</button>
+        <button class="btn primary" id="btnAddTask">＋ 添加任务</button>
+      </div>
+    </div>
+    <div class="cal-center">
+    <div class="cal-card">
+      <div class="cal-week">
+        <div>周一</div><div>周二</div><div>周三</div><div>周四</div><div>周五</div><div>周六</div><div>周日</div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <div class="cal-legend">
+      <span><span class="demo-chip" style="background:#3b82f6">任务条</span></span>
+      <span><span class="demo-chip" style="background:#94a3b8;text-decoration:line-through">已完成（划掉）</span></span>
+      <span>🔔 = 已设置定时提醒</span>
+      <span>任务自动保存在本浏览器</span>
+    </div>
+    </div>`;
+
+  document.getElementById("btnPrev").addEventListener("click", () => { calM--; if (calM < 0) { calM = 11; calY--; } drawBigCalendar(); });
+  document.getElementById("btnNext").addEventListener("click", () => { calM++; if (calM > 11) { calM = 0; calY++; } drawBigCalendar(); });
+  document.getElementById("btnToday").addEventListener("click", () => { const n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); drawBigCalendar(); });
+  document.getElementById("btnAddTask").addEventListener("click", () => openTaskModal(null, ymd(new Date())));
+
+  drawBigCalendar();
+}
+
+function drawBigCalendar() {
+  document.getElementById("calMonthTitle").textContent = calY + " 年 " + (calM + 1) + " 月";
+  const grid = document.getElementById("calGrid");
+  const first = new Date(calY, calM, 1);
+  const offset = (first.getDay() + 6) % 7; // 周一开头
+  const daysInMonth = new Date(calY, calM + 1, 0).getDate();
+  const todayStr = ymd(new Date());
+  let cells = [];
+  for (let i = 0; i < offset; i++) cells.push({ d: new Date(calY, calM, i + 1 - offset), muted: true });
+  for (let i = 1; i <= daysInMonth; i++) cells.push({ d: new Date(calY, calM, i), muted: false });
+  while (cells.length % 7 !== 0) {
+    cells.push({ d: new Date(calY, calM + 1, cells.length - daysInMonth - offset + 1), muted: true });
+  }
+
+  const MAX_CHIPS = 4;
+  /* 按周计算行高：有事项的周加高突出，整周已过期的紧凑 */
+  const weekHeights = [];
+  for (let w = 0; w < cells.length / 7; w++) {
+    const weekCells = cells.slice(w * 7, w * 7 + 7);
+    const hasTask = weekCells.some(({ d }) => tasksOfDay(ymd(d)).length > 0);
+    const allPast = weekCells.every(({ d }) => ymd(d) < todayStr);
+    weekHeights.push(hasTask ? "1.8fr" : (allPast ? "64px" : "1fr"));
+  }
+  grid.style.gridTemplateRows = weekHeights.join(" ");
+
+  grid.innerHTML = cells.map(({ d, muted }) => {
+    const ds = ymd(d);
+    const list = tasksOfDay(ds);
+    const hasRemind = list.some(t => t.remind && t.time && !t.done);
+    const past = ds < todayStr ? "past" : "";
+    const chips = list.slice(0, MAX_CHIPS).map(t => `
+      <div class="chip ${t.done ? "done" : ""}" data-id="${t.id}" draggable="true" style="background:${chipColor(t)}" title="${esc(t.text)}${t.time ? " " + t.time : ""}${t.remind && t.time ? " 🔔" : ""}">
+        ${t.remind && t.time && !t.done ? '<span class="chip-bell">🔔</span>' : ""}${t.time ? `<span class="chip-time">${t.time}</span>` : ""}<span class="chip-text">${esc(t.text)}</span><span class="chip-x" data-id="${t.id}" title="标记完成">✓</span>
+      </div>`).join("");
+    const more = list.length > MAX_CHIPS ? `<div class="more-chip">+${list.length - MAX_CHIPS} 更多…</div>` : "";
+    return `<div class="cal-day ${muted ? "other" : ""} ${past} ${ds === todayStr ? "today" : ""}" data-date="${ds}">
+      <div class="cal-day-head">
+        <span class="day-num">${d.getDate()}</span>
+        ${hasRemind ? '<span class="day-bell">🔔</span>' : ""}
+      </div>
+      <div class="chips">${chips}${more}</div>
+    </div>`;
+  }).join("");
+}
+
+/* 日历页事件（委托） */
+document.getElementById("mainArea").addEventListener("click", (e) => {
+  // ✓ 按钮 → 直接划掉/恢复（不打开弹窗）
+  const doneBtn = e.target.closest(".chip-x");
+  if (doneBtn) {
+    const t = tasks.find(x => x.id === doneBtn.dataset.id);
+    if (t) {
+      t.done = !t.done;
+      if (t.done) fired.add(t.id);
+      saveTasks();
+      drawBigCalendar();
+    }
+    return;
+  }
+  // 任务条单击 → 编辑/设置提醒
+  const chip = e.target.closest(".chip");
+  if (chip) { openTaskModal(chip.dataset.id); return; }
+  const moreChip = e.target.closest(".more-chip");
+  if (moreChip) { openTaskModal(null, moreChip.closest(".cal-day").dataset.date); return; }
+  // 格子空白处 → 快捷添加
+  const day = e.target.closest(".cal-day");
+  if (day) { openTaskModal(null, day.dataset.date); return; }
+  const addBtn = e.target.closest("#btnAddTask");
+  if (addBtn) { openTaskModal(null, ymd(new Date())); }
+});
+
+/* 拖拽移动任务到其他日期 */
+const calMain = document.getElementById("mainArea");
+calMain.addEventListener("dragstart", (e) => {
+  const chip = e.target.closest(".chip");
+  if (!chip) { e.preventDefault(); return; }
+  e.dataTransfer.setData("text/plain", chip.dataset.id);
+  e.dataTransfer.effectAllowed = "move";
+  requestAnimationFrame(() => chip.classList.add("dragging"));
+});
+calMain.addEventListener("dragend", () => {
+  document.querySelectorAll(".chip.dragging").forEach(el => el.classList.remove("dragging"));
+  document.querySelectorAll(".cal-day.drag-over").forEach(el => el.classList.remove("drag-over"));
+});
+calMain.addEventListener("dragover", (e) => {
+  const day = e.target.closest(".cal-day");
+  if (!day) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  document.querySelectorAll(".cal-day.drag-over").forEach(el => { if (el !== day) el.classList.remove("drag-over"); });
+  day.classList.add("drag-over");
+});
+calMain.addEventListener("drop", (e) => {
+  const day = e.target.closest(".cal-day");
+  if (!day) return;
+  e.preventDefault();
+  document.querySelectorAll(".cal-day.drag-over").forEach(el => el.classList.remove("drag-over"));
+  const id = e.dataTransfer.getData("text/plain");
+  const t = tasks.find(x => x.id === id);
+  if (t && t.date !== day.dataset.date) {
+    const from = t.date;
+    t.date = day.dataset.date;
+    fired.delete(t.id); // 移到新日期后，提醒重新生效
+    saveTasks();
+    drawBigCalendar();
+    const target = document.querySelector(`.cal-day[data-date="${t.date}"]`);
+    if (target) { target.classList.add("drop-ok"); setTimeout(() => target.classList.remove("drop-ok"), 900); }
+  }
+});
+
+/* ===== 任务弹窗 ===== */
+const taskMask = document.getElementById("taskMask");
+let editingTaskId = null;
+
+function openTaskModal(id, presetDate) {
+  editingTaskId = id;
+  const t = id ? tasks.find(x => x.id === id) : null;
+  document.getElementById("taskModalTitle").textContent = t ? "编辑任务" : "添加任务";
+  document.getElementById("fTaskText").value = t ? t.text : "";
+  document.getElementById("fTaskDate").value = t ? t.date : (presetDate || ymd(new Date()));
+  document.getElementById("fTaskTime").value = t && t.time ? t.time : "";
+  document.getElementById("fTaskRemind").checked = t ? !!t.remind : false;
+  document.getElementById("btnTaskDelete").style.display = t ? "inline-flex" : "none";
+  document.getElementById("btnTaskToggleDone").style.display = t ? "inline-flex" : "none";
+  document.getElementById("btnTaskToggleDone").textContent = t && t.done ? "取消完成" : "标记完成";
+  taskMask.classList.add("show");
+  document.getElementById("fTaskText").focus();
+}
+
+document.getElementById("btnTaskCancel").addEventListener("click", () => taskMask.classList.remove("show"));
+taskMask.addEventListener("click", (e) => { if (e.target === taskMask) taskMask.classList.remove("show"); });
+
+document.getElementById("btnTaskSave").addEventListener("click", () => {
+  const text = document.getElementById("fTaskText").value.trim();
+  const date = document.getElementById("fTaskDate").value;
+  const time = document.getElementById("fTaskTime").value || null;
+  const remind = document.getElementById("fTaskRemind").checked;
+  if (!text) { alert("请填写任务内容"); return; }
+  if (!date) { alert("请选择日期"); return; }
+  if (remind && !time) { alert("开启提醒需要先填写时间"); return; }
+  if (remind) ensureNotifyPermission();
+  if (editingTaskId) {
+    const t = tasks.find(x => x.id === editingTaskId);
+    Object.assign(t, { text, date, time, remind });
+  } else {
+    tasks.push({ id: "t" + Date.now(), text, date, time, remind, done: false, ci: tasks.length % CHIP_COLORS.length });
+  }
+  saveTasks();
+  taskMask.classList.remove("show");
+  if (document.getElementById("calGrid")) drawBigCalendar();
+});
+
+document.getElementById("btnTaskDelete").addEventListener("click", () => {
+  if (!editingTaskId) return;
+  const t = tasks.find(x => x.id === editingTaskId);
+  if (t && confirm(`删除任务「${t.text}」？`)) {
+    tasks = tasks.filter(x => x.id !== t.id);
+    saveTasks();
+    taskMask.classList.remove("show");
+    if (document.getElementById("calGrid")) drawBigCalendar();
+  }
+});
+
+document.getElementById("btnTaskToggleDone").addEventListener("click", () => {
+  if (!editingTaskId) return;
+  const t = tasks.find(x => x.id === editingTaskId);
+  if (t) {
+    t.done = !t.done;
+    if (t.done) fired.add(t.id);
+    saveTasks();
+    taskMask.classList.remove("show");
+    if (document.getElementById("calGrid")) drawBigCalendar();
+  }
+});
+
+/* ===== 定时提醒引擎 ===== */
+function ensureNotifyPermission() {
+  if ("Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission();
+  }
+}
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25, 0.5].forEach(delay => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = "sine"; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.25, ctx.currentTime + delay);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.2);
+      o.start(ctx.currentTime + delay); o.stop(ctx.currentTime + delay + 0.22);
+    });
+  } catch (e) {}
+}
+function showToast(task) {
+  const box = document.getElementById("toastBox");
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.innerHTML = `<b>⏰ 任务提醒</b><br>${esc(task.text)}<br><span style="font-size:12px;color:#94a3b8">${task.date} ${task.time || ""} · 点击关闭</span>`;
+  el.addEventListener("click", () => el.remove());
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 60000);
+}
+function notify(task) {
+  beep();
+  showToast(task);
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      const n = new Notification("⏰ 工作台任务提醒", {
+        body: `${task.date} ${task.time || ""}\n${task.text}`,
+        tag: task.id
+      });
+      n.addEventListener("click", () => { window.focus(); n.close(); });
+    } catch (e) {}
+  }
+}
+function checkReminders() {
+  const now = new Date();
+  const ds = ymd(now);
+  const hm = pad(now.getHours()) + ":" + pad(now.getMinutes());
+  let changed = false;
+  tasks.forEach(t => {
+    if (t.remind && t.time && !t.done && t.date === ds && t.time <= hm && !fired.has(t.id)) {
+      fired.add(t.id);
+      changed = true;
+      notify(t);
+    }
+  });
+  if (changed) saveTasks();
+}
+setInterval(checkReminders, 20000);
+
+/* ======================================================
+ * 模块二：常用网页
+ * ====================================================== */
+const LS_SITES = "wb_sites_v2", LS_CATS = "wb_cats_v2";
+let cats = JSON.parse(localStorage.getItem(LS_CATS) || "null") || DEFAULT_CATS.slice();
+let sites = JSON.parse(localStorage.getItem(LS_SITES) || "null") || JSON.parse(JSON.stringify(DEFAULT_SITES));
+sites.forEach((s, i) => { if (!s.id) s.id = "s" + Date.now() + "_" + i; });
+
+function save() {
+  localStorage.setItem(LS_SITES, JSON.stringify(sites));
+  localStorage.setItem(LS_CATS, JSON.stringify(cats));
+}
+
+function renderSitesPage() {
+  const main = document.getElementById("mainArea");
+  main.classList.remove("center-page");
+  let html = `
+    <div class="page-header">
+      <div>
+        <h1>常用网页</h1>
+        <div class="sub">点击卡片在新标签页打开 · ✏️ 改名/换网址/换分类 · 🗑 删除网站 · 分类名可点击 ✏️ 重命名 · 共 ${sites.length} 个网站</div>
+      </div>
+      <div class="header-actions">
+        <button class="btn" id="btnAddCat">＋ 新增分类</button>
+        <button class="btn primary" id="btnAddSite">＋ 添加网站</button>
+      </div>
+    </div>`;
+
+  cats.forEach(cat => {
+    const list = sites.filter(s => s.cat === cat);
+    html += `<div class="cat-section">
+      <div class="cat-head">
+        <div class="cat-title">${esc(cat)}</div>
+        <span class="cat-count">${list.length} 个</span>
+        <button class="icon-btn cat-edit" title="重命名分类" data-cat="${esc(cat)}">${ICONS.pencil}</button>
+        <button class="cat-del" data-cat="${esc(cat)}">删除分类</button>
+      </div>`;
+    if (list.length === 0) {
+      html += `<div class="empty-cat">该分类暂无网站，点击右上角「添加网站」或编辑现有网站归入此分类</div>`;
+    } else {
+      html += `<div class="site-grid">` + list.map(s => `
+        <div class="site-card" data-id="${s.id}" data-url="${esc(s.url)}">
+          <div class="site-avatar" style="background:${s.color}">${s.icon || "🌐"}</div>
+          <div class="site-info">
+            <div class="site-name" title="${esc(s.name)}">${esc(s.name)}</div>
+            <div class="site-desc" title="${esc(s.url)}">${esc(hostOf(s.url))}</div>
+          </div>
+          <button class="icon-btn edit" title="编辑" data-id="${s.id}">${ICONS.pencil}</button>
+          <button class="icon-btn del" title="删除网站" data-id="${s.id}">${ICONS.trash}</button>
+          <span class="site-arrow">${ICONS.arrow}</span>
+        </div>`).join("") + `</div>`;
+    }
+    html += `</div>`;
+  });
+
+  html += `<div class="footer-note">所有修改自动保存在本浏览器中 · <a id="btnReset">恢复默认</a></div>`;
+  main.innerHTML = html;
+}
+
+document.getElementById("mainArea").addEventListener("click", (e) => {
+  const addBtn = e.target.closest("#btnAddSite");
+  if (addBtn) { openModal(null); return; }
+  const addCatBtn = e.target.closest("#btnAddCat");
+  if (addCatBtn) { addCategory(); return; }
+  const resetBtn = e.target.closest("#btnReset");
+  if (resetBtn) { resetDefault(); return; }
+  const delCatBtn = e.target.closest(".cat-del");
+  if (delCatBtn) {
+    const cat = delCatBtn.dataset.cat;
+    const count = sites.filter(s => s.cat === cat).length;
+    if (count > 0) {
+      if (!confirm(`分类「${cat}」下有 ${count} 个网站。删除分类后，这些网站将移入「未分类」，确定吗？`)) return;
+      if (!cats.includes("未分类")) cats.push("未分类");
+      sites.forEach(s => { if (s.cat === cat) s.cat = "未分类"; });
+    } else {
+      if (!confirm(`确定删除空分类「${cat}」吗？`)) return;
+    }
+    cats = cats.filter(c => c !== cat);
+    save(); renderSitesPage();
+    return;
+  }
+  const renameCatBtn = e.target.closest(".cat-edit");
+  if (renameCatBtn) {
+    const cat = renameCatBtn.dataset.cat;
+    const name = prompt(`将分类「${cat}」重命名为：`, cat);
+    if (!name) return;
+    const n = name.trim();
+    if (!n) return;
+    if (cats.includes(n)) { alert("该分类名称已存在"); return; }
+    cats[cats.indexOf(cat)] = n;
+    sites.forEach(s => { if (s.cat === cat) s.cat = n; });
+    save(); renderSitesPage();
+    return;
+  }
+  const delSiteBtn = e.target.closest(".site-grid .icon-btn.del");
+  if (delSiteBtn) {
+    const s = sites.find(x => x.id === delSiteBtn.dataset.id);
+    if (s && confirm(`确定删除「${s.name}」吗？`)) {
+      sites = sites.filter(x => x.id !== s.id);
+      save(); renderSitesPage();
+    }
+    return;
+  }
+  const editBtn = e.target.closest(".site-grid .icon-btn.edit");
+  if (editBtn) { openModal(editBtn.dataset.id); return; }
+  const card = e.target.closest(".site-card");
+  if (card) { window.open(card.dataset.url, "_blank", "noopener"); }
+});
+
+function addCategory() {
+  const name = prompt("请输入新分类名称：");
+  if (!name) return;
+  const n = name.trim();
+  if (!n) return;
+  if (cats.includes(n)) { alert("该分类已存在"); return; }
+  cats.push(n);
+  save(); renderSitesPage();
+}
+
+function resetDefault() {
+  if (!confirm("确定恢复默认的网站和分类吗？你的自定义修改将被清除。")) return;
+  localStorage.removeItem(LS_SITES);
+  localStorage.removeItem(LS_CATS);
+  cats = DEFAULT_CATS.slice();
+  sites = JSON.parse(JSON.stringify(DEFAULT_SITES));
+  sites.forEach((s, i) => { s.id = "s" + Date.now() + "_" + i; });
+  renderSitesPage();
+}
+
+/* ===== 网站编辑弹窗 ===== */
+const mask = document.getElementById("modalMask");
+let editingId = null;
+
+function fillCatSelect(selected) {
+  const sel = document.getElementById("fCat");
+  sel.innerHTML = cats.map(c =>
+    `<option value="${esc(c)}" ${c === selected ? "selected" : ""}>${esc(c)}</option>`
+  ).join("") + `<option value="__new__">＋ 新建分类…</option>`;
+}
+
+function openModal(id) {
+  editingId = id;
+  const s = id ? sites.find(x => x.id === id) : null;
+  document.getElementById("modalTitle").textContent = s ? "编辑网站" : "添加网站";
+  document.getElementById("fName").value = s ? s.name : "";
+  document.getElementById("fUrl").value = s ? s.url : "";
+  document.getElementById("fIcon").value = s ? (s.icon || "") : "";
+  document.getElementById("fNewCat").classList.remove("show");
+  document.getElementById("fNewCat").value = "";
+  fillCatSelect(s ? s.cat : cats[0]);
+  document.getElementById("btnDeleteSite").style.display = s ? "inline-flex" : "none";
+  mask.classList.add("show");
+  document.getElementById("fName").focus();
+}
+
+document.getElementById("fCat").addEventListener("change", (e) => {
+  const isNew = e.target.value === "__new__";
+  const inp = document.getElementById("fNewCat");
+  inp.classList.toggle("show", isNew);
+  if (isNew) inp.focus();
+});
+
+document.getElementById("btnCancel").addEventListener("click", () => mask.classList.remove("show"));
+mask.addEventListener("click", (e) => { if (e.target === mask) mask.classList.remove("show"); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { mask.classList.remove("show"); taskMask.classList.remove("show"); }
+});
+
+document.getElementById("btnSave").addEventListener("click", () => {
+  const name = document.getElementById("fName").value.trim();
+  const url = normUrl(document.getElementById("fUrl").value);
+  let icon = document.getElementById("fIcon").value.trim() || "🌐";
+  let cat = document.getElementById("fCat").value;
+  const newCat = document.getElementById("fNewCat").value.trim();
+
+  if (!name) { alert("请填写网站名称"); return; }
+  if (!url || hostOf(url) === url && !url.includes(".")) { alert("请填写有效网址"); return; }
+  if (cat === "__new__") {
+    if (!newCat) { alert("请输入新分类名称"); return; }
+    if (!cats.includes(newCat)) cats.push(newCat);
+    cat = newCat;
+  }
+
+  if (editingId) {
+    const s = sites.find(x => x.id === editingId);
+    Object.assign(s, { name, url, icon, cat });
+  } else {
+    sites.push({
+      id: "s" + Date.now(),
+      name, url, icon, cat,
+      color: PALETTE[sites.length % PALETTE.length]
+    });
+  }
+  save();
+  mask.classList.remove("show");
+  renderSitesPage();
+});
+
+document.getElementById("btnDeleteSite").addEventListener("click", () => {
+  if (!editingId) return;
+  const s = sites.find(x => x.id === editingId);
+  if (confirm(`确定删除「${s.name}」吗？`)) {
+    sites = sites.filter(x => x.id !== editingId);
+    save();
+    mask.classList.remove("show");
+    renderSitesPage();
+  }
+});
+
+/* ======================================================
+ * 模块三：ozon商品推广分析
+ * 数据来源：ozon-ads/ozon_perf_daily.py 生成的 latest.json
+ * 页面功能：卢布→人民币换算（实时汇率）、KPI、趋势、活动明细、无订单 SKU 预警
+ * ====================================================== */
+const LS_ADS = "wb_ads_data_v1", LS_FX = "wb_fx_rate_v1";
+let adsData = null;
+let fxRate = parseFloat(localStorage.getItem(LS_FX)) || 0.083;
+let fxUpdated = localStorage.getItem(LS_FX + "_time") || "";
+let adsDaySel = null;
+
+/* 真实数据（由 ozon_perf_daily.py 拉取，发布时内置更新） */
+const ADS_BUILTIN = {"days":[{"date":"2026-11-20","campaigns":[{"id":"48831278","name":"Оплата за заказ: выбранные товары","shows":225.0,"clicks":13.0,"spend":0.0,"orders":0.0,"revenue":0.0,"metrics":{"ctr":5.777777777777778,"cpc":0.0,"cpo":0,"acos":null},"skus":[]},{"id":"51212813","name":"宝可梦5包","shows":336.0,"clicks":16.0,"spend":367.9,"orders":0.0,"revenue":0.0,"metrics":{"ctr":4.761904761904762,"cpc":22.99375,"cpo":0,"acos":null},"skus":[]},{"id":"51212814","name":"火影sea2","shows":53.0,"clicks":0.0,"spend":0.0,"orders":0.0,"revenue":0.0,"metrics":{"ctr":0.0,"cpc":0,"cpo":0,"acos":null},"skus":[]},{"id":"51313150","name":"套盒","shows":16.0,"clicks":0.0,"spend":0.0,"orders":0.0,"revenue":0.0,"metrics":{"ctr":0.0,"cpc":0,"cpo":0,"acos":null},"skus":[]},{"id":"51313151","name":"6190313238_“按点击付费”广告活动 19.11.26","shows":170.0,"clicks":7.0,"spend":231.39,"orders":0.0,"revenue":0.0,"metrics":{"ctr":4.117647058823529,"cpc":33.05571428571428,"cpo":0,"acos":null},"skus":[]}]},{"date":"2026-11-21","campaigns":[{"id":"48831278","name":"Оплата за заказ: выбранные товары","shows":238.0,"clicks":6.0,"spend":0.0,"orders":0.0,"revenue":0.0,"metrics":{"ctr":2.5210084033613445,"cpc":0.0,"cpo":0,"acos":null},"skus":[]},{"id":"51212813","name":"宝可梦5包","shows":558.0,"clicks":19.0,"spend":419.44,"orders":0.0,"revenue":0.0,"metrics":{"ctr":3.405017921146954,"cpc":22.07578947368421,"cpo":0,"acos":null},"skus":[]},{"id":"51212814","name":"火影sea2","shows":227.0,"clicks":4.0,"spend":74.72,"orders":0.0,"revenue":0.0,"metrics":{"ctr":1.762114537444934,"cpc":18.68,"cpo":0,"acos":null},"skus":[]},{"id":"51313150","name":"套盒","shows":110.0,"clicks":0.0,"spend":0.0,"orders":0.0,"revenue":0.0,"metrics":{"ctr":0.0,"cpc":0,"cpo":0,"acos":null},"skus":[]},{"id":"51313151","name":"6190313238_“按点击付费”广告活动 19.11.26","shows":270.0,"clicks":9.0,"spend":371.03,"orders":0.0,"revenue":0.0,"metrics":{"ctr":3.3333333333333335,"cpc":41.22555555555555,"cpo":0,"acos":null},"skus":[]}]},{"date":"2026-11-22","campaigns":[{"id":"48831278","name":"Оплата за заказ: выбранные товары","shows":220.0,"clicks":6.0,"spend":0.0,"orders":0.0,"revenue":0.0,"metrics":{"ctr":2.727272727272727,"cpc":0.0,"cpo":0,"acos":null},"skus":[]},{"id":"51212813","name":"宝可梦5包","shows":1385.0,"clicks":28.0,"spend":410.71,"orders":0.0,"revenue":0.0,"metrics":{"ctr":2.0216606498194944,"cpc":14.668214285714285,"cpo":0,"acos":null},"skus":[]},{"id":"51212814","name":"火影sea2","shows":2640.0,"clicks":11.0,"spend":252.95,"orders":1.0,"revenue":1110.0,"metrics":{"ctr":0.4166666666666667,"cpc":22.995454545454546,"cpo":252.95,"acos":22.788288288288285},"skus":[]},{"id":"51313150","name":"套盒","shows":156.0,"clicks":1.0,"spend":49.87,"orders":0.0,"revenue":0.0,"metrics":{"ctr":0.641025641025641,"cpc":49.87,"cpo":0,"acos":null},"skus":[]},{"id":"51313151","name":"6190313238_“按点击付费”广告活动 19.11.26","shows":482.0,"clicks":12.0,"spend":378.29,"orders":0.0,"revenue":0.0,"metrics":{"ctr":2.4896265560165975,"cpc":31.52416666666667,"cpo":0,"acos":null},"skus":[]}]},{"date":"2026-11-23","campaigns":[{"id":"48831278","name":"Оплата за заказ: выбранные товары","shows":347.0,"clicks":10.0,"spend":231.0,"orders":1.0,"revenue":1925.0,"metrics":{"ctr":2.881844380403458,"cpc":23.1,"cpo":231.0,"acos":12.0},"skus":[]},{"id":"51212813","name":"宝可梦5包","shows":1968.0,"clicks":61.0,"spend":403.63,"orders":1.0,"revenue":1925.0,"metrics":{"ctr":3.0995934959349594,"cpc":6.616885245901639,"cpo":403.63,"acos":20.967792207792208},"skus":[]},{"id":"51212814","name":"火影sea2","shows":2868.0,"clicks":7.0,"spend":183.32,"orders":0.0,"revenue":0.0,"metrics":{"ctr":0.24407252440725244,"cpc":26.18857142857143,"cpo":0,"acos":null},"skus":[]},{"id":"51313150","name":"套盒","shows":147.0,"clicks":0.0,"spend":0.0,"orders":0.0,"revenue":0.0,"metrics":{"ctr":0.0,"cpc":0,"cpo":0,"acos":null},"skus":[]},{"id":"51313151","name":"6190313238_“按点击付费”广告活动 19.11.26","shows":231.0,"clicks":7.0,"spend":127.42,"orders":0.0,"revenue":0.0,"metrics":{"ctr":3.0303030303030303,"cpc":18.202857142857145,"cpo":0,"acos":null},"skus":[]}]},{"date":"2026-11-24","campaigns":[{"id":"48831278","name":"Оплата за заказ: выбранные товары","shows":329.0,"clicks":5.0,"spend":0.0,"orders":0.0,"revenue":0.0,"metrics":{"ctr":1.5197568389057752,"cpc":0.0,"cpo":0,"acos":null},"skus":[]},{"id":"51212813","name":"宝可梦5包","shows":2594.0,"clicks":58.0,"spend":361.61,"orders":0.0,"revenue":0.0,"metrics":{"ctr":2.235929067077872,"cpc":6.2346551724137935,"cpo":0,"acos":null},"skus":[]},{"id":"51212814","name":"火影sea2","shows":3220.0,"clicks":14.0,"spend":330.23,"orders":0.0,"revenue":0.0,"metrics":{"ctr":0.43478260869565216,"cpc":23.587857142857143,"cpo":0,"acos":null},"skus":[]},{"id":"51313150","name":"套盒","shows":125.0,"clicks":0.0,"spend":0.0,"orders":0.0,"revenue":0.0,"metrics":{"ctr":0.0,"cpc":0,"cpo":0,"acos":null},"skus":[]}]},{"date":"2026-11-25","campaigns":[{"id":"48831278","name":"Оплата за заказ: выбранные товары","shows":230.0,"clicks":7.0,"spend":231.0,"orders":1.0,"revenue":1925.0,"metrics":{"ctr":3.0434782608695654,"cpc":33.0,"cpo":231.0,"acos":12.0},"skus":[]},{"id":"51212813","name":"宝可梦5包","shows":1774.0,"clicks":55.0,"spend":280.0,"orders":0.0,"revenue":0.0,"metrics":{"ctr":3.100338218714769,"cpc":5.090909090909091,"cpo":0,"acos":null},"skus":[{"sku":"6190324332","title":"宝可梦30周年 补充包5连（中文版）","views":1774.0,"clicks":55.0,"spend":280.0,"orders":0.0,"revenue":0.0,"drr":0.0}]},{"id":"51212814","name":"火影sea2","shows":350.0,"clicks":2.0,"spend":39.72,"orders":0.0,"revenue":0.0,"metrics":{"ctr":0.5714285714285714,"cpc":19.86,"cpo":0,"acos":null},"skus":[{"sku":"6168255324","title":"卡游 火影忍者SEA2 收藏卡5包","views":350.0,"clicks":2.0,"spend":39.72,"orders":0.0,"revenue":0.0,"drr":0.0}]},{"id":"51313150","name":"套盒","shows":371.0,"clicks":2.0,"spend":392.66,"orders":0.0,"revenue":0.0,"metrics":{"ctr":0.5390835579514826,"cpc":196.33,"cpo":0,"acos":null},"skus":[{"sku":"6166066545","title":"宝可梦30周年 甲贺忍蛙ex 收藏礼盒","views":371.0,"clicks":2.0,"spend":392.66,"orders":0.0,"revenue":0.0,"drr":0.0}]}]},{"date":"2026-11-26","campaigns":[{"id":"48831278","name":"Оплата за заказ: выбранные товары","shows":11.0,"clicks":0.0,"spend":0.0,"orders":0.0,"revenue":0.0,"metrics":{"ctr":0.0,"cpc":0,"cpo":0,"acos":null},"skus":[]},{"id":"51212813","name":"宝可梦5包","shows":176.0,"clicks":6.0,"spend":36.11,"orders":0.0,"revenue":0.0,"metrics":{"ctr":3.4090909090909087,"cpc":6.0183333333333335,"cpo":0,"acos":null},"skus":[{"sku":"6190324332","title":"宝可梦30周年 补充包5连（中文版）","views":178.0,"clicks":6.0,"spend":36.11,"orders":0.0,"revenue":0.0,"drr":0.0}]},{"id":"51313150","name":"套盒","shows":45.0,"clicks":0.0,"spend":0.0,"orders":0.0,"revenue":0.0,"metrics":{"ctr":0.0,"cpc":0,"cpo":0,"acos":null},"skus":[{"sku":"6166066545","title":"宝可梦30周年 甲贺忍蛙ex 收藏礼盒","views":46.0,"clicks":0.0,"spend":0.0,"orders":0.0,"revenue":0.0,"drr":0.0}]}]}]};
+const ADS_BAKED_AT = "2026-11-26 10:02";
+
+/* 示例数据（模拟，仅演示版式） */
+
+adsData = ADS_BUILTIN;
+
+function renderAdsPage() {
+  const main = document.getElementById("mainArea");
+  main.classList.remove("center-page");
+  main.innerHTML = `
+    <div class="page-header">
+      <div>
+        <h1>ozon 商品推广分析</h1>
+        <div class="sub">按商品（SKU）推广数据 · 数据更新于 ${ADS_BAKED_AT || "—"}（每天自动定时拉取）· 自动卢布→人民币换算</div>
+      </div>
+      <div class="header-actions">
+        <span class="fx-note">1 ₽ =</span>
+        <input id="fxInput" type="number" step="0.0001" min="0.0001" value="${fxRate}" title="卢布兑人民币汇率">
+        <span class="fx-note">¥</span>
+        <button class="btn" id="btnFetchFx">⟳ 实时汇率</button>
+      </div>
+    </div>
+    <div id="adsContent"></div>`;
+
+  document.getElementById("fxInput").addEventListener("change", (e) => {
+    const v = parseFloat(e.target.value);
+    if (v > 0) { fxRate = v; localStorage.setItem(LS_FX, String(v)); renderAdsContent(); }
+  });
+  document.getElementById("btnFetchFx").addEventListener("click", fetchFx);
+  renderAdsContent();
+}
+
+function fetchFx() {
+  const btn = document.getElementById("btnFetchFx");
+  btn.textContent = "获取中…";
+  fetch("https://open.er-api.com/v6/latest/RUB")
+    .then(r => r.json())
+    .then(j => {
+      if (j && j.rates && j.rates.CNY) {
+        fxRate = j.rates.CNY;
+        const t = new Date();
+        fxUpdated = pad(t.getHours()) + ":" + pad(t.getMinutes());
+        localStorage.setItem(LS_FX, String(fxRate));
+        localStorage.setItem(LS_FX + "_time", fxUpdated);
+        const inp = document.getElementById("fxInput");
+        if (inp) inp.value = fxRate;
+        renderAdsContent();
+      } else throw new Error("bad data");
+    })
+    .catch(() => { alert("实时汇率获取失败（可能网络受限），可手动填写汇率"); })
+    .finally(() => { if (btn.isConnected) btn.textContent = "⟳ 实时汇率"; });
+}
+
+function renderAdsContent() {
+  const box = document.getElementById("adsContent");
+  if (!box) return;
+  const days = (adsData && adsData.days) || [];
+
+  /* 按 SKU 聚合（覆盖数据全部时段） */
+  const skuAgg = {};
+  days.forEach(d => d.campaigns.forEach(c => (c.skus || []).forEach(s => {
+    const a = skuAgg[s.sku] = skuAgg[s.sku] || { sku: s.sku, title: s.title || "", views: 0, clicks: 0, spend: 0, orders: 0, revenue: 0 };
+    a.views += s.views || 0; a.clicks += s.clicks || 0;
+    a.spend += s.spend || 0; a.orders += s.orders || 0; a.revenue += s.revenue || 0;
+  })));
+  const skuList = Object.values(skuAgg).sort((a, b) => b.spend - a.spend);
+  const skuRows = skuList.map(s => {
+    const drr = s.revenue ? s.spend / s.revenue * 100 : null;
+    const warn = s.spend > 0 && !s.orders;
+    return `<tr class="${warn ? "warn-row" : ""}">
+      <td><div style="max-width:280px;white-space:normal;line-height:1.4;font-weight:${warn ? 600 : 500}">${esc(s.title || ("SKU " + s.sku))}</div><span class="fx-note">SKU ${s.sku}${warn ? " · ⚠️ 只花广告费暂无订单" : ""}</span></td>
+      <td class="num">${s.spend.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+      <td class="num yr">¥${(s.spend * fxRate).toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+      <td class="num">${s.revenue.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+      <td class="num yn">¥${(s.revenue * fxRate).toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+      <td class="num">${s.orders.toLocaleString()}</td>
+      <td class="num">${drr !== null ? drr.toFixed(1) + "%" : "-"}</td>
+      <td class="num">${s.views ? (s.clicks / s.views * 100).toFixed(2) + "%" : "-"}</td>
+      <td class="num">${s.views.toLocaleString()}</td>
+      <td class="num">${s.clicks.toLocaleString()}</td>
+    </tr>`;
+  }).join("");
+  const T = skuList.reduce((a, s) => ({
+    spend: a.spend + s.spend, revenue: a.revenue + s.revenue,
+    orders: a.orders + s.orders, views: a.views + s.views, clicks: a.clicks + s.clicks
+  }), { spend: 0, revenue: 0, orders: 0, views: 0, clicks: 0 });
+  const skuDays = days.filter(d => d.campaigns.some(c => (c.skus || []).length));
+  const period = skuDays.length ? `${skuDays[0].date} ~ ${skuDays[skuDays.length - 1].date}` : "暂无";
+
+  box.innerHTML = `
+    <div class="ads-card">
+      <h2>🧩 按商品（SKU）推广明细 · 人民币</h2>
+      <div style="overflow-x:auto">
+      <table class="ads-table">
+        <tr><th>商品名称</th><th>费用 ₽</th><th>费用 ¥</th><th>推广销售额 ₽</th><th>推广销售额 ¥</th><th>已售数量</th><th>广告费用份额</th><th>点击率</th><th>展示次数</th><th>点击次数</th></tr>
+        ${skuRows || '<tr><td colspan="10">暂无 SKU 数据</td></tr>'}
+        ${skuRows ? `<tr style="font-weight:700">
+          <td>总计</td>
+          <td class="num">${T.spend.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+          <td class="num yr">¥${(T.spend * fxRate).toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+          <td class="num">${T.revenue.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+          <td class="num yn">¥${(T.revenue * fxRate).toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+          <td class="num">${T.orders.toLocaleString()}</td>
+          <td class="num">${T.revenue ? (T.spend / T.revenue * 100).toFixed(1) + "%" : "-"}</td>
+          <td class="num">${T.views ? (T.clicks / T.views * 100).toFixed(2) + "%" : "-"}</td>
+          <td class="num">${T.views.toLocaleString()}</td>
+          <td class="num">${T.clicks.toLocaleString()}</td>
+        </tr>` : ""}
+      </table></div>
+      <div class="fx-note" style="margin-top:10px">数据时段：${period}（Ozon 官方限制 SKU 明细仅保留最近两天，定时任务每天自动拉取累积）· 汇率 1 ₽ ≈ ¥${fxRate} · 橙色行 = 只花广告费暂无订单 · 广告（付费流量）归因口径，不含自然流量</div>
+    </div>`;
+}
+
+/* ===== 账号管理 ===== */
+const LS_ACC = "wb_accounts_v1";
+let accounts = JSON.parse(localStorage.getItem(LS_ACC) || "[]");
+let accEditingId = null;
+let accRevealed = new Set();
+
+function saveAccounts() { localStorage.setItem(LS_ACC, JSON.stringify(accounts)); }
+
+function renderAccountsPage() {
+  const main = document.getElementById("mainArea");
+  main.classList.remove("center-page");
+  main.innerHTML = `
+    <div class="page-header">
+      <div>
+        <h1>账号管理</h1>
+        <div class="sub">各平台账号密码集中管理 · 密码默认打码，点 👁 显示 · 数据保存在本浏览器</div>
+      </div>
+      <div class="header-actions">
+        <button class="btn" id="btnAccExport">📋 复制备份</button>
+        <button class="btn primary" id="btnAccAdd">＋ 添加账号</button>
+      </div>
+    </div>
+    <div class="acc-toolbar">
+      <input class="acc-search" id="accSearch" placeholder="🔍 搜索平台名 / 账号 / 备注…">
+    </div>
+    <div class="acc-list" id="accList"></div>
+    <div class="acc-mask" id="accMask">
+      <div class="acc-modal">
+        <h3 id="accModalTitle">添加账号</h3>
+        <div class="form-row"><label>平台名称 *</label><input id="fAccPlatform" placeholder="如：Ozon 卖家中心"></div>
+        <div class="form-row"><label>账号 *</label><input id="fAccUser" placeholder="登录账号 / 手机号 / 邮箱"></div>
+        <div class="form-row"><label>密码</label><input id="fAccPwd" placeholder="密码（可留空）"></div>
+        <div class="form-row"><label>网址</label><input id="fAccUrl" placeholder="https://…（可留空）"></div>
+        <div class="form-row"><label>备注</label><input id="fAccNote" placeholder="如：主账号 / 已二次验证"></div>
+        <div class="form-actions">
+          <button class="btn" id="btnAccCancel">取消</button>
+          <button class="btn primary" id="btnAccSave">保存</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById("accSearch").addEventListener("input", renderAccountsList);
+  document.getElementById("btnAccAdd").addEventListener("click", () => openAccModal());
+  document.getElementById("btnAccExport").addEventListener("click", exportAccounts);
+  document.getElementById("btnAccCancel").addEventListener("click", () => document.getElementById("accMask").classList.remove("show"));
+  document.getElementById("btnAccSave").addEventListener("click", saveAccModal);
+  document.getElementById("accMask").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) e.currentTarget.classList.remove("show");
+  });
+  renderAccountsList();
+}
+
+function accLogoChar(p) { return (p || "?").trim().charAt(0).toUpperCase(); }
+
+function renderAccountsList() {
+  const box = document.getElementById("accList");
+  if (!box) return;
+  const q = (document.getElementById("accSearch").value || "").trim().toLowerCase();
+  const list = accounts
+    .filter(a => !q || [a.platform, a.account, a.note].some(v => (v || "").toLowerCase().includes(q)))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  if (!list.length) {
+    box.innerHTML = `<div class="acc-empty">${q ? "没有匹配「" + esc(q) + "」的账号" : "还没有账号记录 · 点右上角「＋ 添加账号」创建第一条"}</div>`;
+    return;
+  }
+  box.innerHTML = list.map((a, idx) => {
+    const masked = !accRevealed.has(a.id);
+    const pwdText = masked ? "••••••••" : (a.password || "（空）");
+    const bg = PALETTE[idx % PALETTE.length];
+    return `<div class="acc-card" data-id="${a.id}">
+      <div class="acc-platform">
+        <div class="acc-logo" style="background:${bg}">${esc(accLogoChar(a.platform))}</div>
+        <div>
+          <div class="p-name">${esc(a.platform)}</div>
+          ${a.note ? `<div class="p-note" title="${esc(a.note)}">${esc(a.note)}</div>` : ""}
+        </div>
+      </div>
+      <div class="acc-field"><span class="f-label">账号</span><span class="f-value" title="${esc(a.account)}">${esc(a.account)}</span></div>
+      <div class="acc-field"><span class="f-label">密码</span><span class="f-value ${masked ? "masked" : ""}">${esc(pwdText)}</span></div>
+      ${a.url ? `<div class="acc-field"><span class="f-label">网址</span><a class="f-value" href="${esc(a.url)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none">${esc(hostOf(a.url))}</a></div>` : ""}
+      <div class="acc-actions">
+        ${a.password ? `<button class="acc-btn acc-eye" title="显示/隐藏密码">👁</button>` : ""}
+        <button class="acc-btn acc-copy-user" title="复制账号">复制账号</button>
+        ${a.password ? `<button class="acc-btn acc-copy-pwd" title="复制密码">复制密码</button>` : ""}
+        <button class="acc-btn acc-edit">${ICONS.pencil}</button>
+        <button class="acc-btn acc-del danger">${ICONS.trash}</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+/* 账号列表事件（委托） */
+document.getElementById("mainArea").addEventListener("click", (e) => {
+  const card = e.target.closest(".acc-card");
+  if (!card) return;
+  const a = accounts.find(x => x.id === card.dataset.id);
+  if (!a) return;
+  if (e.target.closest(".acc-eye")) {
+    accRevealed.has(a.id) ? accRevealed.delete(a.id) : accRevealed.add(a.id);
+    renderAccountsList(); return;
+  }
+  const copy = (text, label) => {
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = e.target.closest(".acc-btn");
+      const old = btn.textContent; btn.textContent = "✓ 已复制";
+      setTimeout(() => { if (btn.isConnected) btn.textContent = old; }, 1200);
+    }).catch(() => alert(label + "复制失败，请手动复制"));
+  };
+  if (e.target.closest(".acc-copy-user")) { copy(a.account, "账号"); return; }
+  if (e.target.closest(".acc-copy-pwd")) { copy(a.password, "密码"); return; }
+  if (e.target.closest(".acc-edit")) { openAccModal(a); return; }
+  if (e.target.closest(".acc-del")) {
+    if (confirm("确定删除「" + a.platform + "」的账号记录吗？")) {
+      accounts = accounts.filter(x => x.id !== a.id);
+      saveAccounts(); renderAccountsList();
+    }
+  }
+});
+
+function openAccModal(a) {
+  accEditingId = a ? a.id : null;
+  document.getElementById("accModalTitle").textContent = a ? "编辑账号" : "添加账号";
+  document.getElementById("fAccPlatform").value = a ? a.platform : "";
+  document.getElementById("fAccUser").value = a ? a.account : "";
+  document.getElementById("fAccPwd").value = a ? (a.password || "") : "";
+  document.getElementById("fAccUrl").value = a ? (a.url || "") : "";
+  document.getElementById("fAccNote").value = a ? (a.note || "") : "";
+  document.getElementById("accMask").classList.add("show");
+  document.getElementById("fAccPlatform").focus();
+}
+
+function saveAccModal() {
+  const platform = document.getElementById("fAccPlatform").value.trim();
+  const account = document.getElementById("fAccUser").value.trim();
+  if (!platform || !account) { alert("平台名称和账号为必填项"); return; }
+  const data = {
+    platform, account,
+    password: document.getElementById("fAccPwd").value,
+    url: normUrl(document.getElementById("fAccUrl").value),
+    note: document.getElementById("fAccNote").value.trim()
+  };
+  if (accEditingId) {
+    const a = accounts.find(x => x.id === accEditingId);
+    Object.assign(a, data);
+  } else {
+    accounts.push({ id: "acc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), ...data, createdAt: Date.now() });
+  }
+  saveAccounts();
+  document.getElementById("accMask").classList.remove("show");
+  renderAccountsList();
+}
+
+function exportAccounts() {
+  if (!accounts.length) { alert("还没有账号记录"); return; }
+  const lines = accounts.map(a =>
+    "【" + a.platform + "】" + a.account + (a.password ? " / 密码: " + a.password : "") + (a.url ? " / " + a.url : "") + (a.note ? " / " + a.note : ""));
+  navigator.clipboard.writeText(lines.join("\n"))
+    .then(() => alert("已复制 " + accounts.length + " 条账号到剪贴板，可直接粘贴到飞书文档留档"))
+    .catch(() => alert("复制失败，请检查浏览器剪贴板权限"));
+}
+
+/* ===== 数据备份 / 恢复 ===== */
+const BACKUP_KEYS = ["wb_tasks_v1", "wb_fired_v1", "wb_sites_v2", "wb_cats_v2", "wb_accounts_v1", "wb_fx_rate_v1", "wb_fx_rate_v1_time", "wb_ads_data_v1"];
+
+document.getElementById("btnBackupExport").addEventListener("click", () => {
+  const data = {};
+  BACKUP_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) data[k] = v; });
+  const payload = JSON.stringify({ app: "my-workbench", version: 1, exportedAt: new Date().toISOString(), data });
+  const blob = new Blob([payload], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "workbench_backup_" + ymd(new Date()).replace(/-/g, "") + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+document.getElementById("btnBackupImport").addEventListener("click", () => document.getElementById("backupFile").click());
+document.getElementById("backupFile").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const j = JSON.parse(reader.result);
+      const data = j && j.data ? j.data : null;
+      if (!data || typeof data !== "object") throw new Error("文件格式不对");
+      const keys = Object.keys(data).filter(k => BACKUP_KEYS.includes(k));
+      if (!keys.length) throw new Error("备份文件里没有可恢复的数据");
+      if (!confirm("将恢复 " + keys.length + " 类数据并覆盖当前数据，确定继续吗？")) return;
+      keys.forEach(k => localStorage.setItem(k, data[k]));
+      alert("恢复成功，页面即将刷新");
+      location.reload();
+    } catch (err) {
+      alert("导入失败：" + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+/* ===== 导航切换 ===== */
+const PAGES = { renderTasksPage, renderSitesPage, renderAdsPage, renderAccountsPage };
+document.getElementById("navMenu").addEventListener("click", (e) => {
+  const item = e.target.closest(".nav-item");
+  if (!item) return;
+  const pageId = item.dataset.page;
+  renderNav(pageId);
+  const navItem = NAV.find(n => n.id === pageId);
+  if (navItem && PAGES[navItem.page]) PAGES[navItem.page]();
+});
+
+/* ===== 启动 ===== */
+renderNav(NAV[0].id);
+PAGES[NAV[0].page]();
+checkReminders();
+</script>
+</body>
+</html>
