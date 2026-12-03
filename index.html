@@ -327,6 +327,69 @@
   .footer-note a { color: #94a3b8; cursor: pointer; text-decoration: underline; }
   .footer-note a:hover { color: var(--accent); }
 
+  /* ========== KCS 商品上架 ========== */
+  .kcs-wrap { max-width: 940px; }
+  .kcs-hero {
+    background: linear-gradient(135deg, #0EA5A4, #0284C7);
+    color: #fff; border-radius: 16px; padding: 22px 26px; margin-bottom: 20px;
+    box-shadow: var(--shadow); position: relative; overflow: hidden;
+  }
+  .kcs-hero::after { content: ""; position: absolute; right: -30px; top: -40px; width: 180px; height: 180px; background: rgba(255,255,255,0.08); border-radius: 50%; }
+  .kcs-hero h2 { font-size: 20px; margin-bottom: 6px; position: relative; z-index: 1; }
+  .kcs-hero p { font-size: 13px; opacity: 0.92; position: relative; z-index: 1; line-height: 1.6; }
+  .kcs-hero .kcs-steps { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; position: relative; z-index: 1; }
+  .kcs-hero .kcs-steps span { background: rgba(255,255,255,0.18); border-radius: 20px; padding: 4px 12px; font-size: 12px; }
+  .kcs-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .kcs-card h3 { font-size: 15px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .kcs-card h3 .badge { font-size: 11px; font-weight: 500; color: var(--text-sub); background: var(--bg); border-radius: 10px; padding: 2px 9px; }
+  .kcs-upload {
+    border: 2px dashed var(--border); border-radius: 12px; padding: 26px;
+    text-align: center; cursor: pointer; transition: all 0.15s; color: var(--text-sub);
+  }
+  .kcs-upload:hover, .kcs-upload.drag { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .kcs-upload .up-icon { font-size: 30px; margin-bottom: 6px; }
+  .kcs-upload .up-text { font-size: 14px; font-weight: 600; }
+  .kcs-upload .up-sub { font-size: 12px; margin-top: 4px; opacity: 0.8; }
+  .kcs-thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .kcs-thumb { position: relative; width: 96px; height: 96px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+  .kcs-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .kcs-thumb .main-tag { position: absolute; left: 0; top: 0; background: #0EA5A4; color: #fff; font-size: 10px; padding: 2px 6px; border-bottom-right-radius: 6px; }
+  .kcs-thumb .thumb-del { position: absolute; right: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.55); color: #fff; border: none; cursor: pointer; font-size: 13px; line-height: 20px; }
+  .kcs-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 16px; }
+  .kcs-field label { display: block; font-size: 12px; color: var(--text-sub); margin-bottom: 5px; }
+  .kcs-field label .opt { color: #94a3b8; font-weight: 400; }
+  .kcs-field input, .kcs-field select, .kcs-field textarea {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; outline: none; transition: border-color 0.15s; font-family: inherit;
+  }
+  .kcs-field input:focus, .kcs-field select:focus, .kcs-field textarea:focus { border-color: var(--accent); }
+  .kcs-field textarea { resize: vertical; min-height: 62px; }
+  .kcs-field.full { grid-column: 1 / -1; }
+  .kcs-tip { background: #fff8e6; border: 1px solid #fde68a; color: #92400e; border-radius: 10px; padding: 11px 14px; font-size: 12.5px; line-height: 1.6; margin-bottom: 16px; }
+  .kcs-tip b { color: #b45309; }
+  .kcs-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .btn-primary-kcs { border: none; background: linear-gradient(135deg, #0EA5A4, #0284C7); color: #fff; font-size: 14px; font-weight: 600; padding: 11px 24px; border-radius: 9px; cursor: pointer; transition: opacity 0.15s; }
+  .btn-primary-kcs:hover { opacity: 0.9; }
+  .btn-primary-kcs:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-ghost-kcs { border: 1px solid var(--border); background: var(--card-bg); color: var(--text-sub); font-size: 13px; padding: 10px 18px; border-radius: 9px; cursor: pointer; }
+  .btn-ghost-kcs:hover { color: var(--accent); border-color: var(--accent); }
+  .kcs-task-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--border); }
+  .kcs-task-row:last-child { border-bottom: none; }
+  .kcs-task-thumb { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; background: var(--bg); }
+  .kcs-task-info { flex: 1; min-width: 0; }
+  .kcs-task-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kcs-task-meta { font-size: 12px; color: var(--text-sub); margin-top: 3px; }
+  .kcs-status { font-size: 11px; padding: 3px 10px; border-radius: 12px; white-space: nowrap; }
+  .kcs-status.pending { background: rgba(245,158,11,0.12); color: #b45309; }
+  .kcs-status.done { background: rgba(16,185,129,0.12); color: #059669; }
+  .kcs-empty { text-align: center; color: #94a3b8; font-size: 13px; padding: 26px 0; }
+  .kcs-json {
+    width: 100%; min-height: 130px; font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 11px; border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+    background: #f8fafc; color: #334155; margin-top: 12px; white-space: pre; overflow: auto;
+  }
+  @media (max-width: 720px) { .kcs-grid { grid-template-columns: 1fr; } }
+
   /* ========== 弹窗 ========== */
   .modal-mask {
     position: fixed; inset: 0;
@@ -540,6 +603,7 @@ const DEFAULT_SITES = [
 const NAV = [
   { id: "tasks", label: "日历任务", icon: "calendar", page: "renderTasksPage" },
   { id: "sites", label: "常用网页", icon: "bookmark", page: "renderSitesPage" },
+  { id: "kcs", label: "KCS商品上架", icon: "box", page: "renderKcsPage" },
   { id: "ads", label: "ozon商品推广分析", icon: "chart", page: "renderAdsPage" },
   { id: "accounts", label: "账号管理", icon: "key", page: "renderAccountsPage" }
 ];
@@ -549,6 +613,7 @@ const ICONS = {
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 4 3 5-8"/></svg>',
   bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
   key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3"/></svg>',
+  box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
   arrow: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>',
   pencil: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
   trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>'
@@ -1407,7 +1472,7 @@ function exportAccounts() {
 }
 
 /* ===== 数据备份 / 恢复 ===== */
-const BACKUP_KEYS = ["wb_tasks_v1", "wb_fired_v1", "wb_sites_v2", "wb_cats_v2", "wb_accounts_v1", "wb_fx_rate_v1", "wb_fx_rate_v1_time", "wb_ads_data_v1"];
+const BACKUP_KEYS = ["wb_tasks_v1", "wb_fired_v1", "wb_sites_v2", "wb_cats_v2", "wb_accounts_v1", "wb_fx_rate_v1", "wb_fx_rate_v1_time", "wb_ads_data_v1", "wb_kcs_tasks_v1"];
 
 document.getElementById("btnBackupExport").addEventListener("click", () => {
   const data = {};
@@ -1445,8 +1510,294 @@ document.getElementById("backupFile").addEventListener("change", (e) => {
   e.target.value = "";
 });
 
+/* ======================================================
+ * 模块：KCS 商品上架（上传图片 + 选填信息 → 生成结构化任务包）
+ * 真正执行由 AI（kcs-listing 技能）在对话中完成
+ * ====================================================== */
+const LS_KCS = "wb_kcs_tasks_v1";
+let kcsTasks = JSON.parse(localStorage.getItem(LS_KCS) || "[]");
+let kcsImages = []; // [{name, dataUrl}] 当前待提交图片
+
+function saveKcs() { localStorage.setItem(LS_KCS, JSON.stringify(kcsTasks)); }
+function toast(msg) {
+  const box = document.getElementById("toastBox");
+  if (!box) return;
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.innerHTML = msg;
+  el.addEventListener("click", () => el.remove());
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function renderKcsPage() {
+  const main = document.getElementById("mainArea");
+  main.innerHTML = `
+  <div class="kcs-wrap">
+    <div class="kcs-hero">
+      <h2>🃏 KCS 商品上架</h2>
+      <p>上传商品图片、补充信息（全部选填），一键生成上架任务包，交给助手自动完成 KCS 后台上架。</p>
+      <div class="kcs-steps"><span>① 上传图片</span><span>② 填信息（可跳过）</span><span>③ 生成任务</span><span>④ 发给助手上架</span></div>
+    </div>
+
+    <div class="kcs-tip">
+      <b>怎么用：</b>在本页上传图片并生成任务后，点「复制上架指令」把内容粘贴到与助手的对话里发送，助手会按 KCS 上架技能自动识别商品、生成白底主图并上架。<b>图片信息也一并写入指令</b>；若图片较大，可改点「下载任务包」把文件发给助手。
+    </div>
+
+    <div class="kcs-card">
+      <h3>📷 商品图片 <span class="badge">第 1 张为白底主图 · 最多 10 张</span></h3>
+      <div class="kcs-upload" id="kcsUpload">
+        <div class="up-icon">⬆️</div>
+        <div class="up-text">点击选择图片，或拖拽到此处</div>
+        <div class="up-sub">支持 JPG / PNG / WEBP，可多选</div>
+      </div>
+      <input type="file" id="kcsFile" accept="image/*" multiple style="display:none">
+      <div class="kcs-thumbs" id="kcsThumbs"></div>
+    </div>
+
+    <div class="kcs-card">
+      <h3>📝 商品信息 <span class="badge">全部选填 · 留空由 AI 从图片识别</span></h3>
+      <div class="kcs-grid">
+        <div class="kcs-field full">
+          <label>简体商品名 <span class="opt">（建议：系列名+产品类型+版本）</span></label>
+          <input id="kName" placeholder="例：宝可梦 30周年收藏卡册礼盒（英文版）">
+        </div>
+        <div class="kcs-field full">
+          <label>简体商品描述 <span class="opt">（≤300 字）</span></label>
+          <textarea id="kDesc" placeholder="突出卖点、规格、版本，留空由 AI 识别生成"></textarea>
+        </div>
+        <div class="kcs-field">
+          <label>分类 <span class="opt">（留空 AI 判断）</span></label>
+          <select id="kCat">
+            <option value="">自动识别</option>
+            <option>TCG 卡牌</option><option>收藏卡</option><option>球星卡</option><option>明星卡</option>
+            <option>PR卡</option><option>评级卡</option><option>配件</option>
+          </select>
+        </div>
+        <div class="kcs-field">
+          <label>IP <span class="opt">（留空 AI 判断）</span></label>
+          <select id="kIp">
+            <option value="">自动识别</option>
+            <option>火影忍者</option><option>寶可夢</option><option>海賊王</option><option>遊戲王</option>
+            <option>龍珠</option><option>符文戰場</option><option>奧特曼</option><option>小馬寶莉</option>
+            <option>洛卡納</option><option>高達</option><option>聖鬥士星矢</option><option>其他</option>
+          </select>
+        </div>
+        <div class="kcs-field">
+          <label>厂商 <span class="opt">（留空 AI 判断）</span></label>
+          <select id="kVendor">
+            <option value="">自动识别</option>
+            <option>卡游 Kayou</option><option>宝可梦 Pokémon</option><option>Daka</option><option>闹翻天</option>
+            <option>Panini</option><option>Topps</option><option>意大利 Cicaboom</option><option>集卡社</option>
+            <option>卡卡沃</option><option>卡宝文创</option><option>闪魂 ShanHun</option><option>万代 Bandai</option>
+            <option>Club Legacyz</option><option>优卡赏</option><option>奇卡 QICA</option><option>其他</option>
+          </select>
+        </div>
+        <div class="kcs-field">
+          <label>语言版本 <span class="opt">（留空 AI 判断）</span></label>
+          <select id="kLang">
+            <option value="">自动识别</option><option>简中</option><option>繁中</option><option>英文</option><option>日文</option>
+          </select>
+        </div>
+        <div class="kcs-field">
+          <label>零售价 HKD <span class="opt">（留空 AI 判断，渠道批发价固定 1）</span></label>
+          <input id="kPrice" type="number" min="0" step="0.1" placeholder="例：88">
+        </div>
+        <div class="kcs-field">
+          <label>箱规 <span class="opt">（卡牌类：盒/包/张）</span></label>
+          <input id="kPack" placeholder="例：1箱=18盒，1盒=30包，1包=1张">
+        </div>
+      </div>
+      <div class="kcs-actions" style="margin-top:18px">
+        <button class="btn-primary-kcs" id="kcsGen" disabled>🚀 生成上架任务</button>
+        <button class="btn-ghost-kcs" id="kcsClear">清空</button>
+        <span id="kcsCount" style="font-size:12px;color:var(--text-sub)">请先上传图片</span>
+      </div>
+      <textarea class="kcs-json" id="kcsPreview" readonly placeholder="生成的任务指令会显示在这里，可直接复制发给助手。"></textarea>
+      <div class="kcs-actions" style="margin-top:10px">
+        <button class="btn-ghost-kcs" id="kcsCopy" disabled>📋 复制上架指令</button>
+        <button class="btn-ghost-kcs" id="kcsDownload" disabled>💾 下载任务包</button>
+      </div>
+    </div>
+
+    <div class="kcs-card">
+      <h3>🗂️ 任务记录 <span class="badge" id="kcsTaskCount">0 条</span></h3>
+      <div id="kcsTaskList"></div>
+    </div>
+  </div>`;
+
+  // 事件绑定
+  const up = document.getElementById("kcsUpload");
+  const fileInput = document.getElementById("kcsFile");
+  up.addEventListener("click", () => fileInput.click());
+  up.addEventListener("dragover", (e) => { e.preventDefault(); up.classList.add("drag"); });
+  up.addEventListener("dragleave", () => up.classList.remove("drag"));
+  up.addEventListener("drop", (e) => { e.preventDefault(); up.classList.remove("drag"); addKcsFiles(e.dataTransfer.files); });
+  fileInput.addEventListener("change", (e) => { addKcsFiles(e.target.files); e.target.value = ""; });
+  document.getElementById("kcsGen").addEventListener("click", generateKcsTask);
+  document.getElementById("kcsClear").addEventListener("click", clearKcsForm);
+  document.getElementById("kcsCopy").addEventListener("click", copyKcsInstruction);
+  document.getElementById("kcsDownload").addEventListener("click", downloadKcsTask);
+  renderKcsThumbs();
+  renderKcsTaskList();
+}
+
+function addKcsFiles(fileList) {
+  const files = Array.from(fileList).filter(f => f.type.startsWith("image/"));
+  const room = 10 - kcsImages.length;
+  if (room <= 0) { alert("最多 10 张图片"); return; }
+  files.slice(0, room).forEach(f => {
+    const reader = new FileReader();
+    reader.onload = (e) => { kcsImages.push({ name: f.name, dataUrl: e.target.result }); renderKcsThumbs(); };
+    reader.readAsDataURL(f);
+  });
+  if (files.length > room) alert("最多 10 张，超出部分已忽略");
+}
+
+function renderKcsThumbs() {
+  const box = document.getElementById("kcsThumbs");
+  if (!box) return;
+  box.innerHTML = kcsImages.map((img, i) => `
+    <div class="kcs-thumb">
+      <img src="${img.dataUrl}" alt="${esc(img.name)}">
+      ${i === 0 ? '<span class="main-tag">主图</span>' : ''}
+      <button class="thumb-del" data-idx="${i}" title="移除">×</button>
+    </div>`).join("");
+  box.querySelectorAll(".thumb-del").forEach(b => b.addEventListener("click", () => {
+    kcsImages.splice(parseInt(b.dataset.idx), 1); renderKcsThumbs();
+  }));
+  const gen = document.getElementById("kcsGen");
+  const cnt = document.getElementById("kcsCount");
+  if (gen) gen.disabled = kcsImages.length === 0;
+  if (cnt) cnt.textContent = kcsImages.length ? `已选 ${kcsImages.length} 张图片` : "请先上传图片";
+}
+
+function collectKcsForm() {
+  return {
+    name: document.getElementById("kName")?.value.trim() || "",
+    desc: document.getElementById("kDesc")?.value.trim() || "",
+    cat: document.getElementById("kCat")?.value || "",
+    ip: document.getElementById("kIp")?.value || "",
+    vendor: document.getElementById("kVendor")?.value || "",
+    lang: document.getElementById("kLang")?.value || "",
+    price: document.getElementById("kPrice")?.value.trim() || "",
+    pack: document.getElementById("kPack")?.value.trim() || ""
+  };
+}
+
+function buildKcsInstruction(info, images, includeImages) {
+  const lines = [];
+  lines.push("请把以下商品上架到 KCS 后台（调用 KCS 商品上架技能）：");
+  lines.push("");
+  lines.push("【商品信息】");
+  lines.push("商品名：" + (info.name || "（请从图片识别）"));
+  lines.push("描述：" + (info.desc || "（请从图片识别，≤300字）"));
+  lines.push("分类：" + (info.cat || "自动识别"));
+  lines.push("IP：" + (info.ip || "自动识别"));
+  lines.push("厂商：" + (info.vendor || "自动识别"));
+  lines.push("语言版本：" + (info.lang || "自动识别"));
+  lines.push("零售价HKD：" + (info.price || "从包装/官网判断，无法判断先填1占位"));
+  lines.push("渠道批发价HKD：1");
+  lines.push("箱规：" + (info.pack || "从包装推断，推不出询问"));
+  lines.push("");
+  lines.push("【图片】共 " + images.length + " 张，第 1 张为主图（需生成白底主图），其余原样上传。");
+  if (includeImages) {
+    images.forEach((im, i) => {
+      lines.push(`图片${i + 1}（${im.name}）：`);
+      lines.push(im.dataUrl);
+    });
+  }
+  return lines.join("\n");
+}
+
+let kcsLastInstruction = "", kcsLastTaskId = null;
+
+function generateKcsTask() {
+  if (!kcsImages.length) return;
+  const info = collectKcsForm();
+  const id = "k" + Date.now();
+  const task = {
+    id, created: new Date().toISOString(), status: "pending",
+    info, images: kcsImages.map(im => ({ name: im.name, dataUrl: im.dataUrl }))
+  };
+  kcsTasks.unshift(task);
+  saveKcs();
+  kcsLastInstruction = buildKcsInstruction(info, task.images, false);
+  kcsLastTaskId = id;
+  const prev = document.getElementById("kcsPreview");
+  if (prev) prev.value = kcsLastInstruction + "\n\n（图片数据已包含在任务包中；点「下载任务包」可连同图片一起发给助手）";
+  document.getElementById("kcsCopy").disabled = false;
+  document.getElementById("kcsDownload").disabled = false;
+  renderKcsTaskList();
+  toast("✓ 任务已生成，复制指令或下载任务包发给助手即可上架");
+}
+
+function clearKcsForm() {
+  kcsImages = [];
+  ["kName","kDesc","kPrice","kPack"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+  ["kCat","kIp","kVendor","kLang"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+  const prev = document.getElementById("kcsPreview"); if (prev) prev.value = "";
+  document.getElementById("kcsCopy").disabled = true;
+  document.getElementById("kcsDownload").disabled = true;
+  renderKcsThumbs();
+}
+
+function copyKcsInstruction() {
+  if (!kcsLastInstruction) return;
+  navigator.clipboard.writeText(kcsLastInstruction).then(() => toast("✓ 已复制，粘贴到对话发给助手即可"))
+    .catch(() => alert("复制失败，请手动选中文本框内容复制"));
+}
+
+function downloadKcsTask() {
+  const t = kcsTasks.find(x => x.id === kcsLastTaskId);
+  if (!t) return;
+  const payload = { type: "kcs-listing-task", task: t, instruction: buildKcsInstruction(t.info, t.images, false) };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "KCS上架任务_" + t.id + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  toast("✓ 任务包已下载，把文件发给助手即可上架");
+}
+
+function renderKcsTaskList() {
+  const box = document.getElementById("kcsTaskList");
+  if (!box) return;
+  const cnt = document.getElementById("kcsTaskCount");
+  if (cnt) cnt.textContent = kcsTasks.length + " 条";
+  if (!kcsTasks.length) { box.innerHTML = '<div class="kcs-empty">还没有上架任务，先在上方上传图片并生成任务</div>'; return; }
+  box.innerHTML = kcsTasks.map(t => {
+    const name = t.info.name || (t.images[0]?.name ? t.images[0].name.replace(/\.[^.]+$/, "") : "未命名商品");
+    const thumb = t.images[0]?.dataUrl || "";
+    const d = new Date(t.created);
+    const time = `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return `<div class="kcs-task-row">
+      ${thumb ? `<img class="kcs-task-thumb" src="${thumb}">` : '<div class="kcs-task-thumb"></div>'}
+      <div class="kcs-task-info">
+        <div class="kcs-task-name">${esc(name)}</div>
+        <div class="kcs-task-meta">${time} · ${t.images.length} 张图片 · ${t.info.cat || "分类自动识别"}</div>
+      </div>
+      <span class="kcs-status ${t.status}">${t.status === "done" ? "已上架" : "待上架"}</span>
+      <button class="icon-btn" data-copy="${t.id}" title="复制该任务指令">📋</button>
+      <button class="icon-btn del" data-del="${t.id}" title="删除">🗑</button>
+    </div>`;
+  }).join("");
+  box.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+    if (!confirm("删除这条上架任务？")) return;
+    kcsTasks = kcsTasks.filter(x => x.id !== b.dataset.del); saveKcs(); renderKcsTaskList();
+  }));
+  box.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => {
+    const t = kcsTasks.find(x => x.id === b.dataset.copy);
+    if (!t) return;
+    navigator.clipboard.writeText(buildKcsInstruction(t.info, t.images, false))
+      .then(() => toast("✓ 已复制该任务指令"))
+      .catch(() => alert("复制失败"));
+  }));
+}
+
 /* ===== 导航切换 ===== */
-const PAGES = { renderTasksPage, renderSitesPage, renderAdsPage, renderAccountsPage };
+const PAGES = { renderTasksPage, renderSitesPage, renderKcsPage, renderAdsPage, renderAccountsPage };
 document.getElementById("navMenu").addEventListener("click", (e) => {
   const item = e.target.closest(".nav-item");
   if (!item) return;
