@@ -178,7 +178,33 @@
   .cal-legend .demo-chip { display: inline-block; padding: 1px 8px; border-radius: 5px; color: #fff; font-size: 11px; }
 
   /* ========== 账号管理 ========== */
-  .acc-toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .acc-layout { display: grid; grid-template-columns: 224px 1fr; gap: 18px; align-items: start; }
+  .acc-sidebar {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 8px; box-shadow: var(--shadow); position: sticky; top: 16px;
+    max-height: calc(100vh - 120px); overflow-y: auto;
+  }
+  .acc-side-title { font-size: 11px; color: var(--text-sub); padding: 4px 10px 8px; font-weight: 700; letter-spacing: .5px; }
+  .acc-side-all { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-main); }
+  .acc-side-all:hover { background: rgba(59,130,246,.08); }
+  .acc-side-all.active { background: var(--accent); color: #fff; }
+  .acc-side-all .cnt { margin-left: auto; font-size: 11px; opacity: .75; }
+  .acc-cat-head { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-main); margin-top: 2px; }
+  .acc-cat-head:hover { background: rgba(59,130,246,.08); }
+  .acc-cat-head.active { background: rgba(59,130,246,.14); color: var(--accent); }
+  .acc-cat-head .caret { font-size: 9px; color: var(--text-sub); transition: transform .15s; width: 10px; }
+  .acc-cat-head.open .caret { transform: rotate(90deg); }
+  .acc-cat-head .cnt { margin-left: auto; font-size: 11px; color: var(--text-sub); font-weight: 500; }
+  .acc-subs { padding: 2px 0 4px 12px; display: none; }
+  .acc-cat-head.open + .acc-subs { display: block; }
+  .acc-sub { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 7px; cursor: pointer; font-size: 12px; color: var(--text-sub); }
+  .acc-sub:hover { background: rgba(59,130,246,.08); color: var(--accent); }
+  .acc-sub.active { background: rgba(59,130,246,.14); color: var(--accent); font-weight: 600; }
+  .acc-sub .cnt { margin-left: auto; font-size: 11px; opacity: .7; }
+  .acc-crumb { font-size: 12px; color: var(--text-sub); margin: 0 0 10px; }
+  .acc-crumb b { color: var(--text-main); }
+  @media (max-width: 860px) { .acc-layout { grid-template-columns: 1fr; } .acc-sidebar { position: static; max-height: none; } }
+  .acc-toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
   .acc-search {
     flex: 1; min-width: 200px; padding: 10px 14px;
     border: 1px solid var(--border); border-radius: 10px; font-size: 14px;
@@ -1246,11 +1272,423 @@ function renderAdsContent() {
     </div>`;
 }
 
+const ACC_AUTO_MAP = {
+  "基护宝服务号": [
+    "微信公众号",
+    "1 公众号服务号"
+  ],
+  "长伴助投服务号": [
+    "微信公众号",
+    "1 公众号服务号"
+  ],
+  "宽柔咨询服务号": [
+    "微信公众号",
+    "1 公众号服务号"
+  ],
+  "香港跨境创始人联合会": [
+    "微信公众号",
+    "1 公众号服务号"
+  ],
+  "基姐长伴(基金主号)": [
+    "微信公众号",
+    "2 公众号订阅号"
+  ],
+  "桃原国际(新号)": [
+    "微信公众号",
+    "2 公众号订阅号"
+  ],
+  "坤坤投资笔记": [
+    "微信公众号",
+    "2 公众号订阅号"
+  ],
+  "保财说": [
+    "微信公众号",
+    "2 公众号订阅号"
+  ],
+  "嘉禾慧": [
+    "微信公众号",
+    "2 公众号订阅号"
+  ],
+  "桃小原香港通": [
+    "微信公众号",
+    "2 公众号订阅号"
+  ],
+  "港漂小新聊优才": [
+    "微信公众号",
+    "2 公众号订阅号"
+  ],
+  "基师": [
+    "微信公众号",
+    "2 公众号订阅号"
+  ],
+  "光合规划(保险主号)": [
+    "微信公众号",
+    "2 公众号订阅号"
+  ],
+  "妈咪保贝新生版": [
+    "微信公众号",
+    "2 公众号订阅号"
+  ],
+  "阿童木1号": [
+    "微信公众号",
+    "2 公众号订阅号"
+  ],
+  "大护甲意外": [
+    "微信公众号",
+    "2 公众号订阅号"
+  ],
+  "搜狐号(保险·废)": [
+    "内容社区",
+    "3 保险站外(废)"
+  ],
+  "什么值得买(保险·废)": [
+    "内容社区",
+    "3 保险站外(废)"
+  ],
+  "百家号(保险·废)": [
+    "内容社区",
+    "3 保险站外(废)"
+  ],
+  "网易号(保险·废)": [
+    "内容社区",
+    "3 保险站外(废)"
+  ],
+  "百家号(基金)": [
+    "内容社区",
+    "4 基金站外"
+  ],
+  "网易新闻PC(基金)": [
+    "内容社区",
+    "4 基金站外"
+  ],
+  "什么值得买(基金)": [
+    "内容社区",
+    "4 基金站外"
+  ],
+  "搜狐号(基金)": [
+    "内容社区",
+    "4 基金站外"
+  ],
+  "企鹅号": [
+    "内容社区",
+    "4 基金站外"
+  ],
+  "招财号": [
+    "内容社区",
+    "4 基金站外"
+  ],
+  "雪球": [
+    "内容社区",
+    "4 基金站外"
+  ],
+  "同花顺": [
+    "内容社区",
+    "4 基金站外"
+  ],
+  "知乎-光合保机构号": [
+    "内容社区",
+    "5 知乎账号"
+  ],
+  "知乎-光合保合姐": [
+    "内容社区",
+    "5 知乎账号"
+  ],
+  "知乎-光合保叶凯": [
+    "内容社区",
+    "5 知乎账号"
+  ],
+  "知乎-光合保Alanna[废]": [
+    "内容社区",
+    "5 知乎账号"
+  ],
+  "知乎-搞钱基地": [
+    "内容社区",
+    "5 知乎账号"
+  ],
+  "知乎-香港优才帝": [
+    "内容社区",
+    "5 知乎账号"
+  ],
+  "稿定设计-头图模板": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "稿定设计-底图模板": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "H5介绍页": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "服务介绍页": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "头条号(搞钱基地测评)": [
+    "内容社区",
+    "6 头条账号"
+  ],
+  "天天基金": [
+    "金融理财",
+    "7 天天基金"
+  ],
+  "视频号-搞钱基地": [
+    "内容社区",
+    "8 视频号"
+  ],
+  "视频号-光合财富事务所": [
+    "内容社区",
+    "8 视频号"
+  ],
+  "视频号-优才大本营": [
+    "内容社区",
+    "8 视频号"
+  ],
+  "视频号-在港Serena": [
+    "内容社区",
+    "8 视频号"
+  ],
+  "抖音直播-长伴教研所": [
+    "内容社区",
+    "8 视频号"
+  ],
+  "蚂蚁财富": [
+    "金融理财",
+    "9 蚂蚁财富"
+  ],
+  "草料后台": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "微伴后台": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "稿定设计-旧号": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "稿定设计-新号": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "稿定设计-上3": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "图片素材699pic": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "百度热度搜索": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "芝麻客服": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "扒脚本-newrank": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "扒脚本-讯飞听见": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "刷量工具": [
+    "运营工具",
+    "10 运营工具"
+  ],
+  "梧桐树(凤栖云服)": [
+    "微信公众号",
+    "12 公众号保险商城"
+  ],
+  "FNS后台(i云保/齐欣/牛保)": [
+    "微信公众号",
+    "12 公众号保险商城"
+  ],
+  "易升后台": [
+    "微信公众号",
+    "12 公众号保险商城"
+  ],
+  "凤栖后台": [
+    "微信公众号",
+    "12 公众号保险商城"
+  ],
+  "力码": [
+    "微信公众号",
+    "12 公众号保险商城"
+  ],
+  "抖音号-保险": [
+    "内容社区",
+    "14·17·21 抖音号/直播"
+  ],
+  "阿留公众号": [
+    "微信公众号",
+    "15 阿留公众号"
+  ],
+  "荔枝微课": [
+    "运营工具",
+    "16 荔枝微课"
+  ],
+  "阿留抖音号-拍课助手": [
+    "内容社区",
+    "14·17·21 抖音号/直播"
+  ],
+  "小鹅通": [
+    "运营工具",
+    "18 小鹅通"
+  ],
+  "京东金融": [
+    "金融理财",
+    "19 京东金融"
+  ],
+  "阿里云": [
+    "其他",
+    "20 阿里云"
+  ],
+  "抖音直播-香港身份规划": [
+    "内容社区",
+    "14·17·21 抖音号/直播"
+  ],
+  "抖音直播-小潘老师身份规划": [
+    "内容社区",
+    "14·17·21 抖音号/直播"
+  ],
+  "腾讯表情包后台": [
+    "运营工具",
+    "22 腾讯表情包后台"
+  ],
+  "表情包后台登录": [
+    "运营工具",
+    "22 腾讯表情包后台"
+  ],
+  "数字人": [
+    "运营工具",
+    "23 数字人"
+  ],
+  "Instagram-kayou_hkstore": [
+    "电商平台",
+    "25 海外社媒(INS/TikTok/YT)"
+  ],
+  "Instagram-abukaka": [
+    "电商平台",
+    "25 海外社媒(INS/TikTok/YT)"
+  ],
+  "TikTok": [
+    "电商平台",
+    "25 海外社媒(INS/TikTok/YT)"
+  ],
+  "Google(YouTube)": [
+    "电商平台",
+    "25 海外社媒(INS/TikTok/YT)"
+  ],
+  "小红书-卡游香港希慎店": [
+    "电商平台",
+    "26 小红书希慎广场"
+  ],
+  "eBay": [
+    "电商平台",
+    "27 酷卡eBay"
+  ],
+  "派安盈Payoneer": [
+    "电商平台",
+    "27 酷卡eBay"
+  ],
+  "eBay EDIS快递后台": [
+    "电商平台",
+    "27 酷卡eBay"
+  ],
+  "CPaSS物流后台": [
+    "电商平台",
+    "27 酷卡eBay"
+  ],
+  "Ozon卖家": [
+    "电商平台",
+    "28 Ozon"
+  ],
+  "连连支付LianLian": [
+    "电商平台",
+    "28 Ozon"
+  ],
+  "KCS店铺": [
+    "电商平台",
+    "29 KCS店铺"
+  ],
+  "APPLE business账户": [
+    "电商平台",
+    "29 KCS店铺"
+  ]
+};
+const ACC_TAXONOMY = {
+  "微信公众号": [
+    "1 公众号服务号",
+    "2 公众号订阅号",
+    "12 公众号保险商城",
+    "15 阿留公众号"
+  ],
+  "内容社区": [
+    "3 保险站外(废)",
+    "4 基金站外",
+    "5 知乎账号",
+    "6 头条账号",
+    "8 视频号",
+    "14·17·21 抖音号/直播"
+  ],
+  "运营工具": [
+    "10 运营工具",
+    "16 荔枝微课",
+    "18 小鹅通",
+    "22 腾讯表情包后台",
+    "23 数字人"
+  ],
+  "金融理财": [
+    "7 天天基金",
+    "9 蚂蚁财富",
+    "19 京东金融"
+  ],
+  "电商平台": [
+    "25 海外社媒(INS/TikTok/YT)",
+    "26 小红书希慎广场",
+    "27 酷卡eBay",
+    "28 Ozon",
+    "29 KCS店铺"
+  ],
+  "其他": [
+    "20 阿里云"
+  ]
+};
+
+ACC_TAXONOMY["其他"] = ["20 阿里云", "未分类"]; // 阿里云 + 新增未归档账号的兜底类目
+
+/* 旧数据自动补齐分类（按平台名匹配原文编号类目），无需重新导入 */
+function autoClassifyAccounts() {
+  let changed = false;
+  accounts.forEach(a => {
+    if (!a.cat || !a.grp) {
+      const m = ACC_AUTO_MAP[a.platform];
+      if (m) { a.cat = m[0]; a.grp = m[1]; }
+      else { a.cat = a.cat || "其他"; a.grp = a.grp || "未分类"; }
+      changed = true;
+    }
+  });
+  if (changed) saveAccounts();
+}
+function grpCat(grp) {
+  for (const c of Object.keys(ACC_TAXONOMY)) if (ACC_TAXONOMY[c].includes(grp)) return c;
+  return "其他";
+}
+
 /* ===== 账号管理 ===== */
 const LS_ACC = "wb_accounts_v1";
 let accounts = JSON.parse(localStorage.getItem(LS_ACC) || "[]");
 let accEditingId = null;
 let accRevealed = new Set();
+let accSelCat = "全部";   // 当前一级类目
+let accSelGrp = "全部";   // 当前二级类目
+let accOpenCats = new Set(Object.keys(ACC_TAXONOMY)); // 默认展开全部一级类目
 
 function saveAccounts() { localStorage.setItem(LS_ACC, JSON.stringify(accounts)); }
 
@@ -1268,14 +1706,22 @@ function renderAccountsPage() {
         <button class="btn primary" id="btnAccAdd">＋ 添加账号</button>
       </div>
     </div>
-    <div class="acc-toolbar">
-      <input class="acc-search" id="accSearch" placeholder="🔍 搜索平台名 / 账号 / 备注…">
+    <div class="acc-layout">
+      <aside class="acc-sidebar" id="accSidebar"></aside>
+      <div>
+        <div class="acc-crumb" id="accCrumb"></div>
+        <div class="acc-toolbar">
+          <input class="acc-search" id="accSearch" placeholder="🔍 搜索平台名 / 账号 / 备注…">
+        </div>
+        <div class="acc-list" id="accList"></div>
+      </div>
     </div>
-    <div class="acc-list" id="accList"></div>
     <div class="acc-mask" id="accMask">
       <div class="acc-modal">
         <h3 id="accModalTitle">添加账号</h3>
         <div class="form-row"><label>平台名称 *</label><input id="fAccPlatform" placeholder="如：Ozon 卖家中心"></div>
+        <div class="form-row"><label>一级类目</label><select id="fAccCat"></select></div>
+        <div class="form-row"><label>二级类目</label><select id="fAccGrp"></select></div>
         <div class="form-row"><label>账号 *</label><input id="fAccUser" placeholder="登录账号 / 手机号 / 邮箱"></div>
         <div class="form-row"><label>密码</label><input id="fAccPwd" placeholder="密码（可留空）"></div>
         <div class="form-row"><label>网址</label><input id="fAccUrl" placeholder="https://…（可留空）"></div>
@@ -1287,6 +1733,9 @@ function renderAccountsPage() {
       </div>
     </div>`;
   document.getElementById("accSearch").addEventListener("input", renderAccountsList);
+  document.getElementById("accSidebar").addEventListener("click", onAccNavClick);
+  initAccCatSelects();
+  document.getElementById("fAccCat").addEventListener("change", fillAccGrpSelect);
   document.getElementById("btnAccAdd").addEventListener("click", () => openAccModal());
   document.getElementById("btnAccExport").addEventListener("click", exportAccounts);
   document.getElementById("btnAccCancel").addEventListener("click", () => document.getElementById("accMask").classList.remove("show"));
@@ -1299,15 +1748,61 @@ function renderAccountsPage() {
 
 function accLogoChar(p) { return (p || "?").trim().charAt(0).toUpperCase(); }
 
+function renderAccSidebar() {
+  const side = document.getElementById("accSidebar");
+  if (!side) return;
+  const cntCat = c => accounts.filter(a => a.cat === c).length;
+  const cntGrp = g => accounts.filter(a => a.grp === g).length;
+  let html = `<div class="acc-side-title">分类索引</div>
+    <div class="acc-side-all ${accSelCat === "全部" ? "active" : ""}" data-cat="全部" data-grp="全部">📚 全部账号 <span class="cnt">${accounts.length}</span></div>`;
+  Object.keys(ACC_TAXONOMY).forEach(c => {
+    const n = cntCat(c);
+    if (!n) return;
+    const open = accOpenCats.has(c);
+    html += `<div class="acc-cat-head ${accSelCat === c ? "active" : ""} ${open ? "open" : ""}" data-cat="${esc(c)}" data-grp="全部" data-toggle="${esc(c)}">
+      <span class="caret">▶</span><span>${esc(c)}</span><span class="cnt">${n}</span></div><div class="acc-subs">`;
+    ACC_TAXONOMY[c].forEach(g => {
+      const gn = cntGrp(g);
+      if (!gn) return;
+      html += `<div class="acc-sub ${accSelCat === c && accSelGrp === g ? "active" : ""}" data-cat="${esc(c)}" data-grp="${esc(g)}">${esc(g)} <span class="cnt">${gn}</span></div>`;
+    });
+    html += `</div>`;
+  });
+  side.innerHTML = html;
+}
+
+function onAccNavClick(e) {
+  const head = e.target.closest(".acc-cat-head");
+  if (head && e.target.closest(".caret")) {
+    const c = head.dataset.toggle;
+    accOpenCats.has(c) ? accOpenCats.delete(c) : accOpenCats.add(c);
+    renderAccSidebar();
+    return;
+  }
+  const node = e.target.closest(".acc-side-all, .acc-cat-head, .acc-sub");
+  if (!node) return;
+  accSelCat = node.dataset.cat;
+  accSelGrp = node.dataset.grp || "全部";
+  if (accSelCat === "全部") { const s = document.getElementById("accSearch"); if (s) s.value = ""; }
+  else accOpenCats.add(accSelCat);
+  renderAccSidebar();
+  renderAccountsList();
+}
+
 function renderAccountsList() {
   const box = document.getElementById("accList");
   if (!box) return;
+  renderAccSidebar();
   const q = (document.getElementById("accSearch").value || "").trim().toLowerCase();
+  const crumb = document.getElementById("accCrumb");
+  if (crumb) crumb.innerHTML = `当前位置：<b>${accSelCat === "全部" ? "全部账号" : esc(accSelCat)}</b>${accSelGrp === "全部" ? "" : ` / <b>${esc(accSelGrp)}</b>`}`;
   const list = accounts
-    .filter(a => !q || [a.platform, a.account, a.note].some(v => (v || "").toLowerCase().includes(q)))
+    .filter(a => (accSelCat === "全部" || a.cat === accSelCat) && (accSelGrp === "全部" || a.grp === accSelGrp))
+    .filter(a => !q || [a.platform, a.account, a.note, a.cat, a.grp].some(v => (v || "").toLowerCase().includes(q)))
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   if (!list.length) {
-    box.innerHTML = `<div class="acc-empty">${q ? "没有匹配「" + esc(q) + "」的账号" : "还没有账号记录 · 点右上角「＋ 添加账号」创建第一条"}</div>`;
+    const msg = q ? "没有匹配「" + esc(q) + "」的账号" : (accSelCat !== "全部" ? "该分类下还没有账号" : "还没有账号记录 · 点右上角「＋ 添加账号」创建第一条");
+    box.innerHTML = `<div class="acc-empty">${msg}</div>`;
     return;
   }
   box.innerHTML = list.map((a, idx) => {
@@ -1364,10 +1859,28 @@ document.getElementById("mainArea").addEventListener("click", (e) => {
   }
 });
 
+function initAccCatSelects() {
+  const catSel = document.getElementById("fAccCat");
+  const grpSel = document.getElementById("fAccGrp");
+  if (!catSel || !grpSel) return;
+  catSel.innerHTML = Object.keys(ACC_TAXONOMY).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  fillAccGrpSelect();
+}
+function fillAccGrpSelect() {
+  const catSel = document.getElementById("fAccCat");
+  const grpSel = document.getElementById("fAccGrp");
+  if (!catSel || !grpSel) return;
+  const groups = (ACC_TAXONOMY[catSel.value] || ["未分类"]).slice();
+  grpSel.innerHTML = groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
+}
+
 function openAccModal(a) {
   accEditingId = a ? a.id : null;
   document.getElementById("accModalTitle").textContent = a ? "编辑账号" : "添加账号";
   document.getElementById("fAccPlatform").value = a ? a.platform : "";
+  document.getElementById("fAccCat").value = a ? (a.cat || "其他") : "其他";
+  fillAccGrpSelect();
+  if (a) document.getElementById("fAccGrp").value = a.grp || "未分类";
   document.getElementById("fAccUser").value = a ? a.account : "";
   document.getElementById("fAccPwd").value = a ? (a.password || "") : "";
   document.getElementById("fAccUrl").value = a ? (a.url || "") : "";
@@ -1382,6 +1895,8 @@ function saveAccModal() {
   if (!platform || !account) { alert("平台名称和账号为必填项"); return; }
   const data = {
     platform, account,
+    cat: document.getElementById("fAccCat").value,
+    grp: document.getElementById("fAccGrp").value,
     password: document.getElementById("fAccPwd").value,
     url: normUrl(document.getElementById("fAccUrl").value),
     note: document.getElementById("fAccNote").value.trim()
@@ -1457,6 +1972,7 @@ document.getElementById("navMenu").addEventListener("click", (e) => {
 });
 
 /* ===== 启动 ===== */
+autoClassifyAccounts();
 renderNav(NAV[0].id);
 PAGES[NAV[0].page]();
 checkReminders();
