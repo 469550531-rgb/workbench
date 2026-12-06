@@ -407,6 +407,21 @@
     border: 1px dashed var(--border); border-radius: 12px;
   }
   .backup-title { font-size: 11px; color: var(--text-sub); margin-bottom: 8px; }
+  /* ========== 云同步 ========== */
+  .cloud-box { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+  .cloud-status { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #cbd5e1; margin-bottom: 8px; }
+  .cloud-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; flex-shrink: 0; }
+  .cloud-dot.on { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,0.18); }
+  .cloud-dot.err { background: #ef4444; }
+  .cloud-btns { display: flex; gap: 6px; }
+  .cloud-btn {
+    flex: 1; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06);
+    color: #e2e8f0; font-size: 11px; padding: 6px 0; border-radius: 7px; cursor: pointer;
+  }
+  .cloud-btn:hover { background: rgba(255,255,255,0.14); }
+  .cloud-meta { font-size: 10px; color: #94a3b8; margin-top: 6px; line-height: 1.5; }
+  .cloud-modal .field input { width: 100%; }
+  .cloud-pwd-hint { font-size: 11px; color: var(--text-sub); line-height: 1.6; margin: 4px 0 10px; }
   .backup-btns { display: flex; gap: 6px; }
   .backup-btn {
     flex: 1; border: 1px solid var(--border); background: var(--card-bg);
@@ -448,7 +463,35 @@
     </div>
     <input type="file" id="backupFile" accept=".json,application/json" style="display:none">
   </div>
+  <div class="backup-box cloud-box">
+    <div class="backup-title">☁️ 云同步</div>
+    <div class="cloud-status"><span class="cloud-dot" id="cloudDot"></span><span id="cloudStatusText">未启用</span></div>
+    <div class="cloud-btns">
+      <button class="cloud-btn" id="btnCloudSetup">设置</button>
+      <button class="cloud-btn" id="btnCloudSync" title="立即把本地数据上传到云端">上传</button>
+      <button class="cloud-btn" id="btnCloudPull" title="从云端拉取数据覆盖本地">拉取</button>
+    </div>
+    <div class="cloud-meta" id="cloudMeta">多设备自动同步，数据加密存储</div>
+  </div>
 </aside>
+
+<!-- ===== 云同步设置弹窗 ===== -->
+<div class="modal-mask" id="cloudMask">
+  <div class="modal cloud-modal">
+    <h3>☁️ 云同步设置</h3>
+    <div class="cloud-pwd-hint">云端只存加密后的乱码，密钥由你的「同步密码」生成。换设备时输入相同配置 + 密码即可恢复全部数据。<b>密码请牢记，丢失无法找回。</b></div>
+    <div class="field"><label>Project URL</label><input id="cUrl" placeholder="https://xxxx.supabase.co"></div>
+    <div class="field"><label>Publishable key</label><input id="cKey" placeholder="sb_publishable_..."></div>
+    <div class="field"><label>同步密码（自己设一个）</label><input id="cPwd" type="password" placeholder="用于加密数据，至少 6 位"></div>
+    <div class="modal-actions">
+      <button class="btn" id="btnCloudCancel">取消</button>
+      <div class="right">
+        <button class="btn" id="btnCloudDisable">关闭同步</button>
+        <button class="btn primary" id="btnCloudSave">保存并启用</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- ===== 右侧内容区 ===== -->
 <main class="main" id="mainArea"></main>
@@ -1924,6 +1967,203 @@ function exportAccounts() {
 /* ===== 数据备份 / 恢复 ===== */
 const BACKUP_KEYS = ["wb_tasks_v1", "wb_fired_v1", "wb_sites_v2", "wb_cats_v2", "wb_accounts_v1", "wb_fx_rate_v1", "wb_fx_rate_v1_time", "wb_ads_data_v1"];
 
+/* ===== ☁️ 云同步（Supabase + 端到端加密） =====
+ * 云端只存 AES-GCM 密文，密钥由用户「同步密码」经 PBKDF2 派生，服务端无法解密。
+ * 表名 workbench_kv，单行 id='main'，data=密文，updated_at=毫秒时间戳。
+ */
+const LS_CLOUD = "wb_cloud_cfg_v1";
+const CLOUD_ROW = "main";
+let cloudCfg = JSON.parse(localStorage.getItem(LS_CLOUD) || "null");
+let cloudTimer = null, cloudSuppress = false, cloudBusy = false;
+
+function cloudToast(msg) {
+  const box = document.getElementById("toastBox");
+  if (!box) return;
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.innerHTML = "☁️ " + msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+function cloudSetStatus(state, text) {
+  const dot = document.getElementById("cloudDot"), t = document.getElementById("cloudStatusText");
+  if (dot) dot.className = "cloud-dot " + (state || "");
+  if (t) t.textContent = text;
+  const meta = document.getElementById("cloudMeta");
+  if (meta && cloudCfg) {
+    const ts = localStorage.getItem("wb_cloud_synced_at");
+    meta.textContent = ts ? "上次同步：" + new Date(Number(ts)).toLocaleString("zh-CN") : "已启用，等待首次同步";
+  }
+}
+
+function u8ToB64(u8) {
+  let s = ""; const C = 0x8000;
+  for (let i = 0; i < u8.length; i += C) s += String.fromCharCode.apply(null, u8.subarray(i, i + C));
+  return btoa(s);
+}
+function b64ToU8(b) {
+  const s = atob(b), u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u;
+}
+async function cloudDeriveKey(pwd) {
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey("raw", enc.encode(pwd), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: enc.encode("workbench-cloud-v1"), iterations: 120000, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+  );
+}
+async function cloudEncrypt(text, key) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const buf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(text));
+  const all = new Uint8Array(iv.length + buf.byteLength);
+  all.set(iv, 0); all.set(new Uint8Array(buf), iv.length);
+  return u8ToB64(all);
+}
+async function cloudDecrypt(b64, key) {
+  const all = b64ToU8(b64), iv = all.slice(0, 12), ct = all.slice(12);
+  const buf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+  return new TextDecoder().decode(buf);
+}
+function cloudHeaders() {
+  return { "apikey": cloudCfg.key, "Authorization": "Bearer " + cloudCfg.key, "Content-Type": "application/json" };
+}
+function cloudUrl(query) {
+  return cloudCfg.url.replace(/\/+$/, "") + "/rest/v1/workbench_kv" + (query || "");
+}
+function collectLocalData() {
+  const data = {};
+  BACKUP_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) data[k] = v; });
+  return data;
+}
+function applyRemoteData(data) {
+  cloudSuppress = true;
+  try {
+    BACKUP_KEYS.forEach(k => {
+      if (data[k] !== undefined && data[k] !== null) localStorage.setItem(k, data[k]);
+      else localStorage.removeItem(k);
+    });
+  } finally { cloudSuppress = false; }
+}
+
+async function cloudPush(notify) {
+  if (!cloudCfg || cloudBusy) return;
+  cloudBusy = true;
+  cloudSetStatus("", "上传中…");
+  try {
+    const key = await cloudDeriveKey(cloudCfg.pwd);
+    const payload = JSON.stringify({ app: "my-workbench", data: collectLocalData() });
+    const cipher = await cloudEncrypt(payload, key);
+    const now = Date.now();
+    const res = await fetch(cloudUrl("?on_conflict=id"), {
+      method: "POST",
+      headers: { ...cloudHeaders(), "Prefer": "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ id: CLOUD_ROW, data: cipher, updated_at: now })
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status + " " + (await res.text()).slice(0, 120));
+    localStorage.setItem("wb_cloud_synced_at", String(now));
+    cloudSetStatus("on", "已同步");
+    if (notify) cloudToast("已加密上传到云端");
+  } catch (e) {
+    cloudSetStatus("err", "上传失败");
+    if (notify) cloudToast("上传失败：" + e.message);
+    console.warn("cloudPush", e);
+  } finally { cloudBusy = false; }
+}
+
+async function cloudPull(notify) {
+  if (!cloudCfg || cloudBusy) return;
+  cloudBusy = true;
+  cloudSetStatus("", "拉取中…");
+  try {
+    const key = await cloudDeriveKey(cloudCfg.pwd);
+    const res = await fetch(cloudUrl("?id=eq." + CLOUD_ROW + "&select=data,updated_at"), { headers: cloudHeaders() });
+    if (!res.ok) throw new Error("HTTP " + res.status + " " + (await res.text()).slice(0, 120));
+    const rows = await res.json();
+    if (!rows.length) {
+      cloudSetStatus("on", "云端为空");
+      if (notify) cloudToast("云端还没有数据，可先点「上传」");
+      return;
+    }
+    const plain = await cloudDecrypt(rows[0].data, key);
+    const obj = JSON.parse(plain);
+    if (!obj || !obj.data || typeof obj.data !== "object") throw new Error("云端数据格式错误或密码不对");
+    applyRemoteData(obj.data);
+    localStorage.setItem("wb_cloud_synced_at", String(rows[0].updated_at || Date.now()));
+    cloudSetStatus("on", "已同步");
+    if (notify) cloudToast("已从云端恢复 " + Object.keys(obj.data).length + " 类数据");
+    // 数据已变，刷新界面
+    if (typeof accounts !== "undefined") {
+      accounts = JSON.parse(localStorage.getItem(LS_ACC) || "[]");
+      if (typeof autoClassifyAccounts === "function") autoClassifyAccounts();
+    }
+    const active = NAV.find(n => document.querySelector(".nav-item.active")?.dataset.page === n.id);
+    if (active && PAGES[active.page]) PAGES[active.page]();
+  } catch (e) {
+    cloudSetStatus("err", "拉取失败");
+    if (notify) cloudToast("拉取失败：" + e.message + "（密码错或云端无数据）");
+    console.warn("cloudPull", e);
+  } finally { cloudBusy = false; }
+}
+
+function scheduleCloudPush() {
+  if (!cloudCfg || cloudSuppress) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => cloudPush(false), 1500);
+}
+// 拦截所有数据写入，自动加密上传
+const _nativeSetItem = Storage.prototype.setItem;
+Storage.prototype.setItem = function (k, v) {
+  _nativeSetItem.call(this, k, v);
+  if (this === localStorage && !cloudSuppress && BACKUP_KEYS.includes(k)) scheduleCloudPush();
+};
+
+function openCloudModal() {
+  document.getElementById("cUrl").value = cloudCfg ? cloudCfg.url : "";
+  document.getElementById("cKey").value = cloudCfg ? cloudCfg.key : "";
+  document.getElementById("cPwd").value = cloudCfg ? cloudCfg.pwd : "";
+  document.getElementById("cloudMask").classList.add("show");
+}
+function saveCloudModal() {
+  const url = document.getElementById("cUrl").value.trim().replace(/\/+$/, "");
+  const key = document.getElementById("cKey").value.trim();
+  const pwd = document.getElementById("cPwd").value;
+  if (!url || !key || !pwd) { alert("三项都要填"); return; }
+  if (!/^https:\/\/.+supabase\.co$/.test(url)) { alert("Project URL 形如 https://xxxx.supabase.co"); return; }
+  if (pwd.length < 6) { alert("同步密码至少 6 位"); return; }
+  cloudCfg = { url, key, pwd };
+  localStorage.setItem(LS_CLOUD, JSON.stringify(cloudCfg));
+  document.getElementById("cloudMask").classList.remove("show");
+  cloudSetStatus("on", "已启用");
+  cloudToast("已启用，正在首次上传…");
+  cloudPush(true);
+}
+
+function initCloud() {
+  if (cloudCfg && cloudCfg.url && cloudCfg.key && cloudCfg.pwd) {
+    cloudSetStatus("on", "已启用");
+    cloudPull(false); // 启动时静默拉取，云端为准
+  } else {
+    cloudSetStatus("", "未启用");
+  }
+  document.getElementById("btnCloudSetup").onclick = openCloudModal;
+  document.getElementById("btnCloudSync").onclick = () => cloudCfg ? cloudPush(true) : openCloudModal();
+  document.getElementById("btnCloudPull").onclick = () => cloudCfg ? cloudPull(true) : openCloudModal();
+  document.getElementById("btnCloudCancel").onclick = () => document.getElementById("cloudMask").classList.remove("show");
+  document.getElementById("btnCloudSave").onclick = saveCloudModal;
+  document.getElementById("btnCloudDisable").onclick = () => {
+    if (!confirm("关闭后本机数据保留，但不再自动同步。确定？")) return;
+    cloudCfg = null; localStorage.removeItem(LS_CLOUD); localStorage.removeItem("wb_cloud_synced_at");
+    document.getElementById("cloudMask").classList.remove("show");
+    cloudSetStatus("", "未启用"); cloudToast("已关闭云同步");
+  };
+  document.getElementById("cloudMask").addEventListener("click", e => {
+    if (e.target === e.currentTarget) e.currentTarget.classList.remove("show");
+  });
+}
+
 document.getElementById("btnBackupExport").addEventListener("click", () => {
   const data = {};
   BACKUP_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) data[k] = v; });
@@ -1973,6 +2213,7 @@ document.getElementById("navMenu").addEventListener("click", (e) => {
 
 /* ===== 启动 ===== */
 autoClassifyAccounts();
+initCloud();
 renderNav(NAV[0].id);
 PAGES[NAV[0].page]();
 checkReminders();
