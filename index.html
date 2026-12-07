@@ -1986,14 +1986,20 @@ function cloudToast(msg) {
   setTimeout(() => el.remove(), 3200);
 }
 
-function cloudSetStatus(state, text) {
+let cloudLastError = "";
+function cloudSetStatus(state, text, errDetail) {
   const dot = document.getElementById("cloudDot"), t = document.getElementById("cloudStatusText");
   if (dot) dot.className = "cloud-dot " + (state || "");
   if (t) t.textContent = text;
+  if (errDetail !== undefined) cloudLastError = errDetail;
   const meta = document.getElementById("cloudMeta");
   if (meta && cloudCfg) {
-    const ts = localStorage.getItem("wb_cloud_synced_at");
-    meta.textContent = ts ? "上次同步：" + new Date(Number(ts)).toLocaleString("zh-CN") : "已启用，等待首次同步";
+    if (cloudLastError) {
+      meta.innerHTML = '<span style="color:#fca5a5">错误：' + esc(cloudLastError) + '</span><br><span style="color:#94a3b8">点「设置」可改配置</span>';
+    } else {
+      const ts = localStorage.getItem("wb_cloud_synced_at");
+      meta.textContent = ts ? "上次同步：" + new Date(Number(ts)).toLocaleString("zh-CN") : "已启用，等待首次同步";
+    }
   }
 }
 
@@ -2064,10 +2070,10 @@ async function cloudPush(notify) {
     });
     if (!res.ok) throw new Error("HTTP " + res.status + " " + (await res.text()).slice(0, 120));
     localStorage.setItem("wb_cloud_synced_at", String(now));
-    cloudSetStatus("on", "已同步");
+    cloudSetStatus("on", "已同步", "");
     if (notify) cloudToast("已加密上传到云端");
   } catch (e) {
-    cloudSetStatus("err", "上传失败");
+    cloudSetStatus("err", "上传失败", e.message);
     if (notify) cloudToast("上传失败：" + e.message);
     console.warn("cloudPush", e);
   } finally { cloudBusy = false; }
@@ -2083,7 +2089,7 @@ async function cloudPull(notify) {
     if (!res.ok) throw new Error("HTTP " + res.status + " " + (await res.text()).slice(0, 120));
     const rows = await res.json();
     if (!rows.length) {
-      cloudSetStatus("on", "云端为空");
+      cloudSetStatus("on", "云端为空", "");
       if (notify) cloudToast("云端还没有数据，可先点「上传」");
       return;
     }
@@ -2092,7 +2098,7 @@ async function cloudPull(notify) {
     if (!obj || !obj.data || typeof obj.data !== "object") throw new Error("云端数据格式错误或密码不对");
     applyRemoteData(obj.data);
     localStorage.setItem("wb_cloud_synced_at", String(rows[0].updated_at || Date.now()));
-    cloudSetStatus("on", "已同步");
+    cloudSetStatus("on", "已同步", "");
     if (notify) cloudToast("已从云端恢复 " + Object.keys(obj.data).length + " 类数据");
     // 数据已变，刷新界面
     if (typeof accounts !== "undefined") {
@@ -2102,7 +2108,7 @@ async function cloudPull(notify) {
     const active = NAV.find(n => document.querySelector(".nav-item.active")?.dataset.page === n.id);
     if (active && PAGES[active.page]) PAGES[active.page]();
   } catch (e) {
-    cloudSetStatus("err", "拉取失败");
+    cloudSetStatus("err", "拉取失败", e.message);
     if (notify) cloudToast("拉取失败：" + e.message + "（密码错或云端无数据）");
     console.warn("cloudPull", e);
   } finally { cloudBusy = false; }
