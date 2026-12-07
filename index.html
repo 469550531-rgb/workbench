@@ -422,6 +422,9 @@
   .cloud-meta { font-size: 10px; color: #94a3b8; margin-top: 6px; line-height: 1.5; }
   .cloud-modal .field input { width: 100%; }
   .cloud-pwd-hint { font-size: 11px; color: var(--text-sub); line-height: 1.6; margin: 4px 0 10px; }
+  .cloud-test { font-size: 11px; color: var(--text-sub); line-height: 1.6; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 2px 0 12px; min-height: 32px; }
+  .cloud-test.ok { color: #15803d; background: #f0fdf4; border-color: #bbf7d0; }
+  .cloud-test.bad { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
   .backup-btns { display: flex; gap: 6px; }
   .backup-btn {
     flex: 1; border: 1px solid var(--border); background: var(--card-bg);
@@ -483,7 +486,9 @@
     <div class="field"><label>Project URL</label><input id="cUrl" placeholder="https://xxxx.supabase.co"></div>
     <div class="field"><label>Publishable key</label><input id="cKey" placeholder="sb_publishable_..."></div>
     <div class="field"><label>同步密码（自己设一个）</label><input id="cPwd" type="password" placeholder="用于加密数据，至少 6 位"></div>
+    <div class="cloud-test" id="cloudTestResult">填好 URL 和 key 后点「测试连接」自查网络</div>
     <div class="modal-actions">
+      <button class="btn" id="btnCloudTest" title="检查能否连上 Supabase、表是否已建">测试连接</button>
       <button class="btn" id="btnCloudCancel">取消</button>
       <div class="right">
         <button class="btn" id="btnCloudDisable">关闭同步</button>
@@ -2130,6 +2135,8 @@ function openCloudModal() {
   document.getElementById("cUrl").value = cloudCfg ? cloudCfg.url : "";
   document.getElementById("cKey").value = cloudCfg ? cloudCfg.key : "";
   document.getElementById("cPwd").value = cloudCfg ? cloudCfg.pwd : "";
+  const t = document.getElementById("cloudTestResult");
+  t.className = "cloud-test"; t.textContent = "填好 URL 和 key 后点「测试连接」自查网络";
   document.getElementById("cloudMask").classList.add("show");
 }
 function saveCloudModal() {
@@ -2147,6 +2154,41 @@ function saveCloudModal() {
   cloudPush(true);
 }
 
+async function testCloudConnection() {
+  const url = document.getElementById("cUrl").value.trim().replace(/\/+$/, "");
+  const key = document.getElementById("cKey").value.trim();
+  const out = document.getElementById("cloudTestResult");
+  out.className = "cloud-test"; out.textContent = "测试中…";
+  if (!url || !key) { out.className = "cloud-test bad"; out.textContent = "请先填 Project URL 和 Publishable key"; return; }
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 12000);
+    const res = await fetch(url + "/rest/v1/workbench_kv?select=id&limit=1", {
+      headers: { "apikey": key, "Authorization": "Bearer " + key }, signal: ctl.signal
+    });
+    clearTimeout(timer);
+    const text = await res.text();
+    if (res.ok) {
+      out.className = "cloud-test ok";
+      out.textContent = "✅ 连接成功（HTTP 200）。表已建好、key 正确，可以启用同步了。";
+    } else if (res.status === 404 || text.includes("does not exist")) {
+      out.className = "cloud-test bad";
+      out.textContent = "❌ 连得上，但表没建（HTTP 404）。请到 SQL Editor 执行建表语句。";
+    } else if (res.status === 401 || res.status === 403) {
+      out.className = "cloud-test bad";
+      out.textContent = "❌ key 不对或权限不足（HTTP " + res.status + "）。检查 Publishable key 是否复制完整。";
+    } else {
+      out.className = "cloud-test bad";
+      out.textContent = "⚠️ 服务器返回 HTTP " + res.status + "：" + text.slice(0, 160);
+    }
+  } catch (e) {
+    out.className = "cloud-test bad";
+    const why = (e.name === "AbortError") ? "连接超时（12 秒无响应）" :
+      (e instanceof TypeError ? "浏览器无法连接到 supabase.co（国内网络常被限制/CORS）" : e.message);
+    out.textContent = "❌ " + why + "。这说明网络不通，需换用国内可访问的后端。";
+  }
+}
+
 function initCloud() {
   if (cloudCfg && cloudCfg.url && cloudCfg.key && cloudCfg.pwd) {
     cloudSetStatus("on", "已启用");
@@ -2158,6 +2200,7 @@ function initCloud() {
   document.getElementById("btnCloudSync").onclick = () => cloudCfg ? cloudPush(true) : openCloudModal();
   document.getElementById("btnCloudPull").onclick = () => cloudCfg ? cloudPull(true) : openCloudModal();
   document.getElementById("btnCloudCancel").onclick = () => document.getElementById("cloudMask").classList.remove("show");
+  document.getElementById("btnCloudTest").onclick = testCloudConnection;
   document.getElementById("btnCloudSave").onclick = saveCloudModal;
   document.getElementById("btnCloudDisable").onclick = () => {
     if (!confirm("关闭后本机数据保留，但不再自动同步。确定？")) return;
