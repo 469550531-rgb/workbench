@@ -1714,7 +1714,6 @@ ACC_TAXONOMY["其他"] = ["20 阿里云", "未分类"]; // 阿里云 + 新增未
 /* 用户自定义的二级类目（持久化，纳入备份/云同步） */
 const LS_ACC_CATS = "wb_acc_cats_v1";
 const ACC_NEW_CAT = "__ACC_NEW_CAT__";
-const ACC_NEW_GRP = "__ACC_NEW_GRP__";
 let accLastCat = "其他";
 function mergeCustomCats() {
   let o = {};
@@ -1786,7 +1785,6 @@ function renderAccountsPage() {
         <h3 id="accModalTitle">添加账号</h3>
         <div class="form-row"><label>平台名称 *</label><input id="fAccPlatform" placeholder="如：Ozon 卖家中心"></div>
         <div class="form-row"><label>一级类目</label><select id="fAccCat"></select></div>
-        <div class="form-row"><label>二级类目</label><select id="fAccGrp"></select></div>
         <div class="form-row"><label>账号 *</label><input id="fAccUser" placeholder="登录账号 / 手机号 / 邮箱"></div>
         <div class="form-row"><label>密码</label><input id="fAccPwd" placeholder="密码（可留空）"></div>
         <div class="form-row"><label>网址</label><input id="fAccUrl" placeholder="https://…（可留空）"></div>
@@ -1801,7 +1799,6 @@ function renderAccountsPage() {
   document.getElementById("accSidebar").addEventListener("click", onAccNavClick);
   initAccCatSelects();
   document.getElementById("fAccCat").addEventListener("change", onAccCatChange);
-  document.getElementById("fAccGrp").addEventListener("change", onAccGrpChange);
   document.getElementById("btnAccAdd").addEventListener("click", () => openAccModal());
   document.getElementById("btnAccExport").addEventListener("click", exportAccounts);
   document.getElementById("btnAccCancel").addEventListener("click", () => document.getElementById("accMask").classList.remove("show"));
@@ -1927,20 +1924,18 @@ document.getElementById("mainArea").addEventListener("click", (e) => {
 
 function initAccCatSelects() {
   const catSel = document.getElementById("fAccCat");
-  const grpSel = document.getElementById("fAccGrp");
-  if (!catSel || !grpSel) return;
+  if (!catSel) return;
   catSel.innerHTML = Object.keys(ACC_TAXONOMY).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")
     + `<option value="${ACC_NEW_CAT}">＋ 新增一级类目…</option>`;
-  fillAccGrpSelect();
 }
 function onAccCatChange(e) {
-  if (e.target.value !== ACC_NEW_CAT) { fillAccGrpSelect(); return; }
+  if (e.target.value !== ACC_NEW_CAT) return;
   const name = (prompt("新增一级类目：") || "").trim();
   const catSel = document.getElementById("fAccCat");
-  if (!name) { catSel.value = accLastCat; fillAccGrpSelect(); return; }  // 取消：还原
-  if (ACC_TAXONOMY[name]) {                                              // 已存在：直接建二级兜底
+  if (!name) { catSel.value = accLastCat; return; }                       // 取消：还原
+  if (ACC_TAXONOMY[name]) {                                              // 已存在：直接选中
     alert("「" + name + "」已存在");
-    catSel.value = name; fillAccGrpSelect();
+    catSel.value = name;
     return;
   }
   ACC_TAXONOMY[name] = ["未分类"];
@@ -1948,44 +1943,14 @@ function onAccCatChange(e) {
   accLastCat = name;
   initAccCatSelects();
   catSel.value = name;
-  fillAccGrpSelect();
   if (document.getElementById("accSidebar")) renderAccSidebar();
 }
-function fillAccGrpSelect() {
-  const catSel = document.getElementById("fAccCat");
-  const grpSel = document.getElementById("fAccGrp");
-  if (!catSel || !grpSel) return;
-  const groups = (ACC_TAXONOMY[catSel.value] || ["未分类"]).slice();
-  grpSel.innerHTML = groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("")
-    + `<option value="${ACC_NEW_GRP}">＋ 新增二级类目…</option>`;
-}
-function onAccGrpChange(e) {
-  if (e.target.value !== ACC_NEW_GRP) return;
-  const cat = document.getElementById("fAccCat").value;
-  const name = (prompt("新增二级类目，将归到「" + cat + "」下：") || "").trim();
-  const grpSel = document.getElementById("fAccGrp");
-  if (!name) { fillAccGrpSelect(); return; }              // 取消：还原下拉
-  if (!ACC_TAXONOMY[cat]) ACC_TAXONOMY[cat] = [];
-  if (ACC_TAXONOMY[cat].includes(name)) {                 // 已存在：直接选中
-    alert("「" + name + "」已存在");
-    grpSel.value = name;
-    return;
-  }
-  ACC_TAXONOMY[cat].push(name);
-  persistCustomCats();
-  fillAccGrpSelect();
-  grpSel.value = name;
-  if (document.getElementById("accSidebar")) renderAccSidebar();
-}
-
 function openAccModal(a) {
   accEditingId = a ? a.id : null;
   document.getElementById("accModalTitle").textContent = a ? "编辑账号" : "添加账号";
   document.getElementById("fAccPlatform").value = a ? a.platform : "";
   document.getElementById("fAccCat").value = a ? (a.cat || "其他") : "其他";
   accLastCat = document.getElementById("fAccCat").value;
-  fillAccGrpSelect();
-  if (a) document.getElementById("fAccGrp").value = a.grp || "未分类";
   document.getElementById("fAccUser").value = a ? a.account : "";
   document.getElementById("fAccPwd").value = a ? (a.password || "") : "";
   document.getElementById("fAccUrl").value = a ? (a.url || "") : "";
@@ -1998,20 +1963,25 @@ function saveAccModal() {
   const platform = document.getElementById("fAccPlatform").value.trim();
   const account = document.getElementById("fAccUser").value.trim();
   if (!platform || !account) { alert("平台名称和账号为必填项"); return; }
+  const cat = document.getElementById("fAccCat").value;
+  // 二级类目 = 平台名称；编辑旧账号且平台名未改时保留原类目，避免打乱已有编号分类
+  let grp = platform;
+  const old = accEditingId ? accounts.find(x => x.id === accEditingId) : null;
+  if (old && old.platform === platform && old.grp) grp = old.grp;
   const data = {
-    platform, account,
-    cat: document.getElementById("fAccCat").value,
-    grp: document.getElementById("fAccGrp").value,
+    platform, account, cat, grp,
     password: document.getElementById("fAccPwd").value,
     url: normUrl(document.getElementById("fAccUrl").value),
     note: document.getElementById("fAccNote").value.trim()
   };
-  if (accEditingId) {
-    const a = accounts.find(x => x.id === accEditingId);
-    Object.assign(a, data);
-  } else {
-    accounts.push({ id: "acc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), ...data, createdAt: Date.now() });
+  // 把平台名注册为该一级类目下的二级类目，供左侧索引筛选
+  if (!ACC_TAXONOMY[cat]) ACC_TAXONOMY[cat] = [];
+  if (!ACC_TAXONOMY[cat].includes(grp)) {
+    ACC_TAXONOMY[cat].push(grp);
+    persistCustomCats();
   }
+  if (old) Object.assign(old, data);
+  else accounts.push({ id: "acc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), ...data, createdAt: Date.now() });
   saveAccounts();
   document.getElementById("accMask").classList.remove("show");
   renderAccountsList();
