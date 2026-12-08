@@ -444,6 +444,7 @@
     .cal-day { min-height: 0; }
   }
 </style>
+<script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js"></script>
 </head>
 <body>
 
@@ -483,10 +484,9 @@
   <div class="modal cloud-modal">
     <h3>☁️ 云同步设置</h3>
     <div class="cloud-pwd-hint">云端只存加密后的乱码，密钥由你的「同步密码」生成。换设备时输入相同配置 + 密码即可恢复全部数据。<b>密码请牢记，丢失无法找回。</b></div>
-    <div class="field"><label>Project URL</label><input id="cUrl" placeholder="https://xxxx.supabase.co"></div>
-    <div class="field"><label>Publishable key</label><input id="cKey" placeholder="sb_publishable_..."></div>
+    <div class="field"><label>云开发环境 ID</label><input id="cEnv" placeholder="如 workbench-8gxxxxxx"></div>
     <div class="field"><label>同步密码（自己设一个）</label><input id="cPwd" type="password" placeholder="用于加密数据，至少 6 位"></div>
-    <div class="cloud-test" id="cloudTestResult">填好 URL 和 key 后点「测试连接」自查网络</div>
+    <div class="cloud-test" id="cloudTestResult">填好环境 ID 后点「测试连接」自查</div>
     <div class="modal-actions">
       <button class="btn" id="btnCloudTest" title="检查能否连上 Supabase、表是否已建">测试连接</button>
       <button class="btn" id="btnCloudCancel">取消</button>
@@ -1711,6 +1711,21 @@ const ACC_TAXONOMY = {
 
 ACC_TAXONOMY["其他"] = ["20 阿里云", "未分类"]; // 阿里云 + 新增未归档账号的兜底类目
 
+/* 用户自定义的二级类目（持久化，纳入备份/云同步） */
+const LS_ACC_CATS = "wb_acc_cats_v1";
+const ACC_NEW_GRP = "__ACC_NEW_GRP__";
+function mergeCustomCats() {
+  let o = {};
+  try { o = JSON.parse(localStorage.getItem(LS_ACC_CATS) || "{}"); } catch (e) { o = {}; }
+  Object.keys(o).forEach(c => {
+    if (!ACC_TAXONOMY[c]) ACC_TAXONOMY[c] = [];
+    (o[c] || []).forEach(g => { if (!ACC_TAXONOMY[c].includes(g)) ACC_TAXONOMY[c].push(g); });
+  });
+}
+function persistCustomCats() {
+  localStorage.setItem(LS_ACC_CATS, JSON.stringify(ACC_TAXONOMY));
+}
+
 /* 旧数据自动补齐分类（按平台名匹配原文编号类目），无需重新导入 */
 function autoClassifyAccounts() {
   let changed = false;
@@ -1784,6 +1799,7 @@ function renderAccountsPage() {
   document.getElementById("accSidebar").addEventListener("click", onAccNavClick);
   initAccCatSelects();
   document.getElementById("fAccCat").addEventListener("change", fillAccGrpSelect);
+  document.getElementById("fAccGrp").addEventListener("change", onAccGrpChange);
   document.getElementById("btnAccAdd").addEventListener("click", () => openAccModal());
   document.getElementById("btnAccExport").addEventListener("click", exportAccounts);
   document.getElementById("btnAccCancel").addEventListener("click", () => document.getElementById("accMask").classList.remove("show"));
@@ -1919,7 +1935,26 @@ function fillAccGrpSelect() {
   const grpSel = document.getElementById("fAccGrp");
   if (!catSel || !grpSel) return;
   const groups = (ACC_TAXONOMY[catSel.value] || ["未分类"]).slice();
-  grpSel.innerHTML = groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
+  grpSel.innerHTML = groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("")
+    + `<option value="${ACC_NEW_GRP}">＋ 新增二级类目…</option>`;
+}
+function onAccGrpChange(e) {
+  if (e.target.value !== ACC_NEW_GRP) return;
+  const cat = document.getElementById("fAccCat").value;
+  const name = (prompt("新增二级类目，将归到「" + cat + "」下：") || "").trim();
+  const grpSel = document.getElementById("fAccGrp");
+  if (!name) { fillAccGrpSelect(); return; }              // 取消：还原下拉
+  if (!ACC_TAXONOMY[cat]) ACC_TAXONOMY[cat] = [];
+  if (ACC_TAXONOMY[cat].includes(name)) {                 // 已存在：直接选中
+    alert("「" + name + "」已存在");
+    grpSel.value = name;
+    return;
+  }
+  ACC_TAXONOMY[cat].push(name);
+  persistCustomCats();
+  fillAccGrpSelect();
+  grpSel.value = name;
+  if (document.getElementById("accSidebar")) renderAccSidebar();
 }
 
 function openAccModal(a) {
@@ -1970,16 +2005,19 @@ function exportAccounts() {
 }
 
 /* ===== 数据备份 / 恢复 ===== */
-const BACKUP_KEYS = ["wb_tasks_v1", "wb_fired_v1", "wb_sites_v2", "wb_cats_v2", "wb_accounts_v1", "wb_fx_rate_v1", "wb_fx_rate_v1_time", "wb_ads_data_v1"];
+const BACKUP_KEYS = ["wb_tasks_v1", "wb_fired_v1", "wb_sites_v2", "wb_cats_v2", "wb_accounts_v1", "wb_acc_cats_v1", "wb_fx_rate_v1", "wb_fx_rate_v1_time", "wb_ads_data_v1"];
 
-/* ===== ☁️ 云同步（Supabase + 端到端加密） =====
+/* ===== ☁️ 云同步（腾讯云 CloudBase + 端到端加密） =====
  * 云端只存 AES-GCM 密文，密钥由用户「同步密码」经 PBKDF2 派生，服务端无法解密。
- * 表名 workbench_kv，单行 id='main'，data=密文，updated_at=毫秒时间戳。
+ * 集合 workbench_kv，文档 _id='main'，字段 data=密文，updated_at=毫秒时间戳。
+ * 身份：CloudBase 匿名登录（多设备无需账号密码）。
  */
 const LS_CLOUD = "wb_cloud_cfg_v1";
-const CLOUD_ROW = "main";
+const CLOUD_DOC = "main";
+const CB_COLLECTION = "workbench_kv";
 let cloudCfg = JSON.parse(localStorage.getItem(LS_CLOUD) || "null");
 let cloudTimer = null, cloudSuppress = false, cloudBusy = false;
+let cbApp = null, cbDb = null, cbAuthReady = false;
 
 function cloudToast(msg) {
   const box = document.getElementById("toastBox");
@@ -2038,12 +2076,6 @@ async function cloudDecrypt(b64, key) {
   const buf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
   return new TextDecoder().decode(buf);
 }
-function cloudHeaders() {
-  return { "apikey": cloudCfg.key, "Authorization": "Bearer " + cloudCfg.key, "Content-Type": "application/json" };
-}
-function cloudUrl(query) {
-  return cloudCfg.url.replace(/\/+$/, "") + "/rest/v1/workbench_kv" + (query || "");
-}
 function collectLocalData() {
   const data = {};
   BACKUP_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) data[k] = v; });
@@ -2059,27 +2091,46 @@ function applyRemoteData(data) {
   } finally { cloudSuppress = false; }
 }
 
+/* 初始化 CloudBase SDK + 匿名登录（单例） */
+async function ensureCb() {
+  if (cbAuthReady && cbDb) return cbDb;
+  if (!window.cloudbase) throw new Error("CloudBase SDK 未加载，检查网络或刷新页面");
+  if (!cloudCfg || !cloudCfg.env) throw new Error("还没配置云开发环境 ID");
+  if (!cbApp) {
+    cbApp = window.cloudbase.init({ env: cloudCfg.env });
+  }
+  const auth = cbApp.auth({ persistence: "local" });
+  if (!auth.hasLoginState || !auth.hasLoginState()) {
+    await auth.signInAnonymously();
+  }
+  cbDb = cbApp.database();
+  cbAuthReady = true;
+  return cbDb;
+}
+
 async function cloudPush(notify) {
   if (!cloudCfg || cloudBusy) return;
   cloudBusy = true;
   cloudSetStatus("", "上传中…");
   try {
+    const db = await ensureCb();
     const key = await cloudDeriveKey(cloudCfg.pwd);
     const payload = JSON.stringify({ app: "my-workbench", data: collectLocalData() });
     const cipher = await cloudEncrypt(payload, key);
     const now = Date.now();
-    const res = await fetch(cloudUrl("?on_conflict=id"), {
-      method: "POST",
-      headers: { ...cloudHeaders(), "Prefer": "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify({ id: CLOUD_ROW, data: cipher, updated_at: now })
-    });
-    if (!res.ok) throw new Error("HTTP " + res.status + " " + (await res.text()).slice(0, 120));
+    const coll = db.collection(CB_COLLECTION);
+    const exists = await coll.doc(CLOUD_DOC).get().catch(() => null);
+    if (exists && exists.data && exists.data._id) {
+      await coll.doc(CLOUD_DOC).update({ data: cipher, updated_at: now });
+    } else {
+      await coll.add({ _id: CLOUD_DOC, data: cipher, updated_at: now });
+    }
     localStorage.setItem("wb_cloud_synced_at", String(now));
     cloudSetStatus("on", "已同步", "");
     if (notify) cloudToast("已加密上传到云端");
   } catch (e) {
-    cloudSetStatus("err", "上传失败", e.message);
-    if (notify) cloudToast("上传失败：" + e.message);
+    cloudSetStatus("err", "上传失败", e.message || String(e));
+    if (notify) cloudToast("上传失败：" + (e.message || e));
     console.warn("cloudPush", e);
   } finally { cloudBusy = false; }
 }
@@ -2089,23 +2140,23 @@ async function cloudPull(notify) {
   cloudBusy = true;
   cloudSetStatus("", "拉取中…");
   try {
+    const db = await ensureCb();
     const key = await cloudDeriveKey(cloudCfg.pwd);
-    const res = await fetch(cloudUrl("?id=eq." + CLOUD_ROW + "&select=data,updated_at"), { headers: cloudHeaders() });
-    if (!res.ok) throw new Error("HTTP " + res.status + " " + (await res.text()).slice(0, 120));
-    const rows = await res.json();
-    if (!rows.length) {
+    const res = await db.collection(CB_COLLECTION).doc(CLOUD_DOC).get();
+    const row = res && res.data;
+    if (!row || !row.data) {
       cloudSetStatus("on", "云端为空", "");
       if (notify) cloudToast("云端还没有数据，可先点「上传」");
       return;
     }
-    const plain = await cloudDecrypt(rows[0].data, key);
+    const plain = await cloudDecrypt(row.data, key);
     const obj = JSON.parse(plain);
     if (!obj || !obj.data || typeof obj.data !== "object") throw new Error("云端数据格式错误或密码不对");
     applyRemoteData(obj.data);
-    localStorage.setItem("wb_cloud_synced_at", String(rows[0].updated_at || Date.now()));
+    localStorage.setItem("wb_cloud_synced_at", String(row.updated_at || Date.now()));
     cloudSetStatus("on", "已同步", "");
     if (notify) cloudToast("已从云端恢复 " + Object.keys(obj.data).length + " 类数据");
-    // 数据已变，刷新界面
+    if (typeof mergeCustomCats === "function") mergeCustomCats();
     if (typeof accounts !== "undefined") {
       accounts = JSON.parse(localStorage.getItem(LS_ACC) || "[]");
       if (typeof autoClassifyAccounts === "function") autoClassifyAccounts();
@@ -2113,8 +2164,8 @@ async function cloudPull(notify) {
     const active = NAV.find(n => document.querySelector(".nav-item.active")?.dataset.page === n.id);
     if (active && PAGES[active.page]) PAGES[active.page]();
   } catch (e) {
-    cloudSetStatus("err", "拉取失败", e.message);
-    if (notify) cloudToast("拉取失败：" + e.message + "（密码错或云端无数据）");
+    cloudSetStatus("err", "拉取失败", e.message || String(e));
+    if (notify) cloudToast("拉取失败：" + (e.message || e) + "（密码错或云端无数据）");
     console.warn("cloudPull", e);
   } finally { cloudBusy = false; }
 }
@@ -2132,22 +2183,20 @@ Storage.prototype.setItem = function (k, v) {
 };
 
 function openCloudModal() {
-  document.getElementById("cUrl").value = cloudCfg ? cloudCfg.url : "";
-  document.getElementById("cKey").value = cloudCfg ? cloudCfg.key : "";
+  document.getElementById("cEnv").value = cloudCfg ? cloudCfg.env : "";
   document.getElementById("cPwd").value = cloudCfg ? cloudCfg.pwd : "";
   const t = document.getElementById("cloudTestResult");
-  t.className = "cloud-test"; t.textContent = "填好 URL 和 key 后点「测试连接」自查网络";
+  t.className = "cloud-test"; t.textContent = "填好环境 ID 后点「测试连接」自查";
   document.getElementById("cloudMask").classList.add("show");
 }
 function saveCloudModal() {
-  const url = document.getElementById("cUrl").value.trim().replace(/\/+$/, "");
-  const key = document.getElementById("cKey").value.trim();
+  const env = document.getElementById("cEnv").value.trim();
   const pwd = document.getElementById("cPwd").value;
-  if (!url || !key || !pwd) { alert("三项都要填"); return; }
-  if (!/^https:\/\/.+supabase\.co$/.test(url)) { alert("Project URL 形如 https://xxxx.supabase.co"); return; }
+  if (!env || !pwd) { alert("环境 ID 和同步密码都要填"); return; }
   if (pwd.length < 6) { alert("同步密码至少 6 位"); return; }
-  cloudCfg = { url, key, pwd };
+  cloudCfg = { env, pwd };
   localStorage.setItem(LS_CLOUD, JSON.stringify(cloudCfg));
+  cbApp = null; cbDb = null; cbAuthReady = false;
   document.getElementById("cloudMask").classList.remove("show");
   cloudSetStatus("on", "已启用");
   cloudToast("已启用，正在首次上传…");
@@ -2155,42 +2204,36 @@ function saveCloudModal() {
 }
 
 async function testCloudConnection() {
-  const url = document.getElementById("cUrl").value.trim().replace(/\/+$/, "");
-  const key = document.getElementById("cKey").value.trim();
+  const env = document.getElementById("cEnv").value.trim();
   const out = document.getElementById("cloudTestResult");
   out.className = "cloud-test"; out.textContent = "测试中…";
-  if (!url || !key) { out.className = "cloud-test bad"; out.textContent = "请先填 Project URL 和 Publishable key"; return; }
+  if (!env) { out.className = "cloud-test bad"; out.textContent = "请先填云开发环境 ID"; return; }
+  if (!window.cloudbase) { out.className = "cloud-test bad"; out.textContent = "❌ CloudBase SDK 没加载，检查网络后刷新页面"; return; }
   try {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 12000);
-    const res = await fetch(url + "/rest/v1/workbench_kv?select=id&limit=1", {
-      headers: { "apikey": key, "Authorization": "Bearer " + key }, signal: ctl.signal
-    });
-    clearTimeout(timer);
-    const text = await res.text();
-    if (res.ok) {
+    const testApp = window.cloudbase.init({ env });
+    const auth = testApp.auth({ persistence: "local" });
+    if (!auth.hasLoginState || !auth.hasLoginState()) await auth.signInAnonymously();
+    const db = testApp.database();
+    const res = await db.collection(CB_COLLECTION).limit(1).get();
+    if (res && res.data) {
       out.className = "cloud-test ok";
-      out.textContent = "✅ 连接成功（HTTP 200）。表已建好、key 正确，可以启用同步了。";
-    } else if (res.status === 404 || text.includes("does not exist")) {
-      out.className = "cloud-test bad";
-      out.textContent = "❌ 连得上，但表没建（HTTP 404）。请到 SQL Editor 执行建表语句。";
-    } else if (res.status === 401 || res.status === 403) {
-      out.className = "cloud-test bad";
-      out.textContent = "❌ key 不对或权限不足（HTTP " + res.status + "）。检查 Publishable key 是否复制完整。";
+      out.textContent = "✅ 连接成功。匿名登录和数据库都正常，可以启用同步了。";
     } else {
-      out.className = "cloud-test bad";
-      out.textContent = "⚠️ 服务器返回 HTTP " + res.status + "：" + text.slice(0, 160);
+      out.className = "cloud-test ok";
+      out.textContent = "✅ 连接成功（集合为空，正常）。可以启用同步了。";
     }
   } catch (e) {
     out.className = "cloud-test bad";
-    const why = (e.name === "AbortError") ? "连接超时（12 秒无响应）" :
-      (e instanceof TypeError ? "浏览器无法连接到 supabase.co（国内网络常被限制/CORS）" : e.message);
-    out.textContent = "❌ " + why + "。这说明网络不通，需换用国内可访问的后端。";
+    const m = (e && e.message) || String(e);
+    let hint = m;
+    if (/collection not exist|not exist|集合不存在/i.test(m)) hint = "数据库集合 workbench_kv 还没建，请到控制台新建该集合";
+    else if (/permission|denied|权限/i.test(m)) hint = "权限不足，请把集合权限设为「所有用户可读写」或在安全规则里允许匿名读写";
+    out.textContent = "❌ " + hint;
   }
 }
 
 function initCloud() {
-  if (cloudCfg && cloudCfg.url && cloudCfg.key && cloudCfg.pwd) {
+  if (cloudCfg && cloudCfg.env && cloudCfg.pwd) {
     cloudSetStatus("on", "已启用");
     cloudPull(false); // 启动时静默拉取，云端为准
   } else {
@@ -2205,6 +2248,7 @@ function initCloud() {
   document.getElementById("btnCloudDisable").onclick = () => {
     if (!confirm("关闭后本机数据保留，但不再自动同步。确定？")) return;
     cloudCfg = null; localStorage.removeItem(LS_CLOUD); localStorage.removeItem("wb_cloud_synced_at");
+    cbApp = null; cbDb = null; cbAuthReady = false;
     document.getElementById("cloudMask").classList.remove("show");
     cloudSetStatus("", "未启用"); cloudToast("已关闭云同步");
   };
@@ -2261,6 +2305,7 @@ document.getElementById("navMenu").addEventListener("click", (e) => {
 });
 
 /* ===== 启动 ===== */
+mergeCustomCats();
 autoClassifyAccounts();
 initCloud();
 renderNav(NAV[0].id);
