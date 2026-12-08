@@ -1713,7 +1713,9 @@ ACC_TAXONOMY["其他"] = ["20 阿里云", "未分类"]; // 阿里云 + 新增未
 
 /* 用户自定义的二级类目（持久化，纳入备份/云同步） */
 const LS_ACC_CATS = "wb_acc_cats_v1";
+const ACC_NEW_CAT = "__ACC_NEW_CAT__";
 const ACC_NEW_GRP = "__ACC_NEW_GRP__";
+let accLastCat = "其他";
 function mergeCustomCats() {
   let o = {};
   try { o = JSON.parse(localStorage.getItem(LS_ACC_CATS) || "{}"); } catch (e) { o = {}; }
@@ -1798,7 +1800,7 @@ function renderAccountsPage() {
   document.getElementById("accSearch").addEventListener("input", renderAccountsList);
   document.getElementById("accSidebar").addEventListener("click", onAccNavClick);
   initAccCatSelects();
-  document.getElementById("fAccCat").addEventListener("change", fillAccGrpSelect);
+  document.getElementById("fAccCat").addEventListener("change", onAccCatChange);
   document.getElementById("fAccGrp").addEventListener("change", onAccGrpChange);
   document.getElementById("btnAccAdd").addEventListener("click", () => openAccModal());
   document.getElementById("btnAccExport").addEventListener("click", exportAccounts);
@@ -1927,8 +1929,27 @@ function initAccCatSelects() {
   const catSel = document.getElementById("fAccCat");
   const grpSel = document.getElementById("fAccGrp");
   if (!catSel || !grpSel) return;
-  catSel.innerHTML = Object.keys(ACC_TAXONOMY).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  catSel.innerHTML = Object.keys(ACC_TAXONOMY).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")
+    + `<option value="${ACC_NEW_CAT}">＋ 新增一级类目…</option>`;
   fillAccGrpSelect();
+}
+function onAccCatChange(e) {
+  if (e.target.value !== ACC_NEW_CAT) { fillAccGrpSelect(); return; }
+  const name = (prompt("新增一级类目：") || "").trim();
+  const catSel = document.getElementById("fAccCat");
+  if (!name) { catSel.value = accLastCat; fillAccGrpSelect(); return; }  // 取消：还原
+  if (ACC_TAXONOMY[name]) {                                              // 已存在：直接建二级兜底
+    alert("「" + name + "」已存在");
+    catSel.value = name; fillAccGrpSelect();
+    return;
+  }
+  ACC_TAXONOMY[name] = ["未分类"];
+  persistCustomCats();
+  accLastCat = name;
+  initAccCatSelects();
+  catSel.value = name;
+  fillAccGrpSelect();
+  if (document.getElementById("accSidebar")) renderAccSidebar();
 }
 function fillAccGrpSelect() {
   const catSel = document.getElementById("fAccCat");
@@ -1962,6 +1983,7 @@ function openAccModal(a) {
   document.getElementById("accModalTitle").textContent = a ? "编辑账号" : "添加账号";
   document.getElementById("fAccPlatform").value = a ? a.platform : "";
   document.getElementById("fAccCat").value = a ? (a.cat || "其他") : "其他";
+  accLastCat = document.getElementById("fAccCat").value;
   fillAccGrpSelect();
   if (a) document.getElementById("fAccGrp").value = a.grp || "未分类";
   document.getElementById("fAccUser").value = a ? a.account : "";
